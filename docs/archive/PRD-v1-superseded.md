@@ -1,3 +1,5 @@
+Superseded by docs/PRD.md (v1.1). History only.
+
 Intvia — Product Requirements (v1)
 Nov 25, 2026 · @DHAMA JI
 Overview

@@ -23,6 +23,7 @@
 - **C10 Per-IP daily limit:** now 1 (§3.9, §8).
 - **C11 Clock:** `started_at` is set by `engine.begin()` on `POST /start` (§3.1, §3.7). Issue 16 resolved.
 - **C12 Non-software roles:** `parse_inputs` returns `domain_check`. A new `unsupported_role` error code (§3.2, §3.3, §3.10, §5). FR-53.
+- **v1.1 completion pass:** §15 maps FR-50 to FR-53; §14 issues 7, 8, 10, 11 and 16 are marked resolved; the §5 `ip_daily_limit` message says 1 interview; semicolons in the §4 sequence diagrams are now commas, because Mermaid treats `;` as a line break. `docs/BUILD_PROMPT.md` was brought to v1.1 to match this document.
 - **Fact-check notes (sources opened 2026-11-25):**
   - **Confirmed:** Hugging Face (Docker/Gradio Spaces need a paid plan; Spaces disk is "not persistent"). Render free tier (512 MB, 0.1 CPU, spins down after 15 min without inbound traffic, about 1 min to wake, ephemeral filesystem). Neon free tier (1 GB per project, 100 CU-hours/month, scale to zero after 5 min, no card). Whisper (base64 `audio`, `language`, `initial_prompt`). MDN (`processLocally`, `available()`/`install()`).
   - **Different:** Render's default `PORT` is **10000**, so the Dockerfile uses `${PORT:-10000}`. Edge's on-device model is only in **Canary/Dev 150.0.4076+ behind a flag**, not stable Edge. Cloudflare's Whisper page lists the price in USD ($0.000513/audio min), not neurons, so the 46.63 neurons/min rate is kept but re-measured in M3.
@@ -1005,9 +1006,9 @@ sequenceDiagram
     W-->>G: MP3s
     G->>G: speak: MP3s → turn_audio, refs in state
     G->>G: listen: interrupt(), checkpoint to Postgres (no audio bytes)
-    G-->>A: Turn (public fields; audio_mp3 read from turn_audio)
+    G-->>A: Turn (public fields, audio_mp3 read from turn_audio)
     A-->>B: 200 {transcript, turn, remaining_s, done, stt_fallback}
-    B->>B: Play MP3 + caption; on end start timers from silence_plan
+    B->>B: Play MP3 + caption, on end start timers from silence_plan
 ```
 
 ### 4.2 One silence event (nudge) and the move-on
@@ -1024,16 +1025,16 @@ sequenceDiagram
     Note over B: No speech for think_time_s
     B->>A: POST /events type=silence, phase=pre_answer, seconds=12, rung=1
     A->>G: engine.send(id, SilenceEvent)
-    G->>G: route_event → choose_move: rule 3 → NUDGE; record event
+    G->>G: route_event → choose_move: rule 3 → NUDGE, record event
     G->>G: write_turn (no LLM): nudge1_text · speak: image clip audio
     G-->>A: Turn(kind=nudge, silence_plan=None)
     A-->>B: 200 in ≤ 1 s
-    B->>B: Play nudge 1; restart timer (12 s)
+    B->>B: Play nudge 1, restart timer (12 s)
     Note over B: Still silent → rung 2: same path, plays the pre-voiced rephrase
     Note over B: Still silent 12 s → play move-on clip at once
     B->>A: POST /events type=silence, rung=3
     A->>G: engine.send(id, SilenceEvent)
-    G->>G: choose_move: rule 2 → SWITCH; no_answer recorded; topic struggling
+    G->>G: choose_move: rule 2 → SWITCH, no_answer recorded, topic struggling
     G->>W: qwen3 write_turn (bridge + next topic question)
     W-->>G: WrittenTurn
     G->>W: melotts
@@ -1078,7 +1079,7 @@ Session status: `preparing → ready → in_progress → reporting → done`. An
 | `unsupported_role` | — (session status `failed`) | The JD is not a software role: "Intvia is built for software engineering roles." (C12) |
 | `session_not_found` | 404 | Unknown, deleted, or report older than 24 h |
 | `quota_exhausted` | 429 | Fewer than 2,500 neurons left today: "Today's free interviews are used up, try again after 05:30 IST" |
-| `ip_daily_limit` | 429 | 3 interviews from this IP today |
+| `ip_daily_limit` | 429 | 1 interview from this IP today |
 | `provider_unavailable` | 503 | Model calls failed after retries and no safe default exists (setup only) |
 | `internal_error` | 500 | Unexpected; logged with the session id only |
 
@@ -1713,16 +1714,16 @@ VITE_API_BASE_URL=https://<service>.onrender.com/api
 | 4 | Interface additions not in the sources: `engine.status()`, `engine.delete()`, the `on_report` hook, `AnswerEvent.fallback_text`, `SilencePlan.eot_check_s` and `max_answer_s`, the public `Turn` vs internal `TurnRecord` split | **[ASSUMPTION]** Additive only; needed for the API's `transcript`/`stt_fallback`, purge at report time, STT fallback on the same answer, and keeping hidden key points off the client |
 | 5 | `meta_request` has no policy row | Treated as CLARIFY_BACK (decline and restate), not scored **[ASSUMPTION]** |
 | 6 | `off_topic` has no policy row | Grouped with `dont_know` (scaffold, then switch) **[ASSUMPTION]** |
-| 7 | A 4-answer window cannot sit inside 55–70% (rates are in steps of 0.25), so the controller would change difficulty after every answer | Window resets after each change **[ASSUMPTION]**; tune in M2 |
-| 8 | Rule order: a confidently wrong *first* answer usually has `topic_score < 0.40`, so rule 6 (SWITCH) fires before rule 7 (CHALLENGE). This may fail the simulator's "at least one CHALLENGE" check | Kept as specified; tune thresholds in M2 and record any change in `docs/DECISIONS.md` |
+| 7 | A 4-answer window cannot sit inside 55–70% (rates are in steps of 0.25), so the controller would change difficulty after every answer | Resolved in v1.1: the controller uses the mean P of the last 4 answers with a 2-answer cooldown (§3.5, C2) |
+| 8 | Rule order: a confidently wrong *first* answer usually has `topic_score < 0.40`, so rule 6 (SWITCH) fires before rule 7 (CHALLENGE). This may fail the simulator's "at least one CHALLENGE" check | Resolved in v1.1: rule 6's topic-score part needs ≥ `min_scored_for_topic_switch` (2) scored answers on the topic, so rule 7 can fire first; unit test added (§3.6, §10, C3) |
 | 9 | "Silence and control events → ≤ 1 s (no LLM)" vs rung-3 move-on, Skip and End, which need a new line | ≤ 1 s applies to nudges, repeat and mid-answer records. The others follow the turn-latency target; the client plays the move-on clip at once |
-| 10 | Chrome's Web Speech recognition (used for end-of-turn partials and STT fallback) may send audio to the browser vendor's servers, which the consent text does not mention | Use on-device recognition if Chrome offers it (check current docs); otherwise add a sentence to the consent and privacy pages. **Needs a product decision** |
-| 11 | Free HF Spaces disk may be wiped on restart: in-progress sessions, reports and the quota counter are lost | Accepted for v1. Sessions show "expired"; a reset quota counter may let the free allocation be overrun, in which case Workers AI returns quota errors → speech fallbacks |
+| 10 | Chrome's Web Speech recognition (used for end-of-turn partials and STT fallback) may send audio to the browser vendor's servers, which the consent text does not mention | Resolved in v1.1: Web Speech is used only with `processLocally = true`; without on-device recognition it is not used at all (pause-only end-of-turn, typed fallback). Consent unchanged; `/privacy` states it (§6.2, §9, ADR-07, C4) |
+| 11 | The free host's local disk may be wiped on restart: in-progress sessions, reports and the quota counter would be lost | Resolved in v1.1: all state (sessions, reports, quota, checkpoints, turn audio) lives in Neon Postgres, so it survives Render restarts and spin-downs (§7, ADR-06, C0) |
 | 12 | Filler words are a non-goal as a report metric but feed F | Used inside F only; not shown in the report |
 | 13 | Warm-up handling is unspecified | One warm-up question, analysed for claims, not scored, then SWITCH to the first topic **[ASSUMPTION]** |
 | 14 | A silent no-answer is rated 1, but Skip is not rated, which is an incentive to skip | Accepted for practice use; revisit after M6 testing |
 | 15 | Several concurrent sessions could each pass the 2,500 check | Reserve 2,500 per active session in the guard **[ASSUMPTION]** |
-| 16 | The interview clock starts when the greeting is generated, before `/start` is called (up to one poll interval) | Accepted (~1 s) |
+| 16 | The interview clock starts when the greeting is generated, before `/start` is called (up to one poll interval) | Resolved in v1.1: `started_at` is set by `engine.begin()` when `POST /sessions/{id}/start` is called (§3.1, §3.7, C11) |
 | 17 | `POST /sessions` timing and resume-after-reload via `control: repeat` | See SITEMAP.md §5 **[ASSUMPTION]** |
 
 ---
@@ -1780,13 +1781,17 @@ VITE_API_BASE_URL=https://<service>.onrender.com/api
 | FR-47 | `graph/nodes/speak.py`, `transcribe.py`, `providers/*` | `interview/audio/player.ts`, `recorder.ts` |
 | FR-48 | `api/limits.py` | `pages/Check.tsx` |
 | FR-49 | `api/routes.py` | `interview/audio/recorder.ts` |
+| FR-50 | `logic/timing.py` (`next_topic`: extension trigger, stretch revisit), `graph/nodes/extend_agenda.py`, `prompts/v1_extend_agenda.md` | — |
+| FR-51 | `logic/signals.py` (typed default F), `engine.py` (text answers) | `interview/TypedAnswerBox.tsx`, `interview/machine.ts` (`typing` state), `interview/audio/timeline.ts` (keystroke timeline) |
+| FR-52 | `api/cleanup.py` (partial-or-expire), `engine.py` (`status().scored_answers`), `logic/scoring.py` (`ended_early`) | `pages/Interview.tsx` (expired notice), `pages/Report.tsx` |
+| FR-53 | `graph/nodes/parse_inputs.py` (`domain_check`), `prompts/v1_parse_inputs.md`, `api/routes.py` (`unsupported_role`, `warning`) | `pages/Preparing.tsx`, `pages/Setup.tsx` |
 
 ---
 
 ## Self-check
 
 - [x] Every stack, model, level, threshold, timing, scoring weight, scope and non-goal matches the sources. Conflicts follow the build prompt and are listed in §14 (issues 1–3).
-- [x] Every FR (FR-01…FR-49) maps to a module (§15). Every NFR has an implementing section.
+- [x] Every FR (FR-01…FR-53) maps to a module (§15). Every NFR has an implementing section.
 - [x] Every endpoint (`/health`, `/sessions`, `/sessions/{id}`, `/start`, `/events`, `/report`, DELETE) has a request, response, status codes and error codes (§5).
 - [x] Every page in SITEMAP.md has its API calls defined here.
 - [x] Every graph node has inputs, outputs, LLM use and failure handling (§3.2). `policy.yaml` and `levels.yaml` are given in full, with anchors for 15 topics × 3 levels (§3.9).
