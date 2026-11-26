@@ -45,8 +45,11 @@ class LatencyCfg(_Strict):
     penalty_per_nudge: float = Field(ge=0)
 
 
+KPart = Literal["correctness", "depth", "coverage"]
+
+
 class SignalsCfg(_Strict):
-    k_weights: dict[Literal["correctness", "depth", "coverage"], float]
+    k_weights: dict[KPart, float]
     confidence_weights: dict[Literal["A", "F", "L", "S"], float]
     performance_weights: dict[Literal["K", "C"], float]
     topic_ema_alpha: float = Field(gt=0, le=1)
