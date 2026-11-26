@@ -1,0 +1,12 @@
+[project]
+name = "intvia-api"
+version = "0.0.0"
+description = "Intvia HTTP API (imported from the repo root as `api`, see D-001)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["intvia"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+intvia = { workspace = true }
