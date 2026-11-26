@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft for approval |
-| Date | 2026-11-25 |
+| Status | Approved 2026-11-26 (answers in §7) |
+| Date | 2026-11-25, updated 2026-11-26 |
 | Sources | `docs/PRD.md` v1.1 (what), `docs/TECHNICAL_DESIGN.md` v1.1 (how), `docs/SITEMAP.md` v1.1, `docs/BUILD_PROMPT.md` v1.1, `docs/ui/design-system.png` (visual tokens) |
-| Precedence | TDD wins on *how*; PRD wins on *what*; the PNG wins on visuals; UI_PAGE_PROMPTS.md (when added) wins on page content, states and behaviour |
+| Precedence | TDD wins on *how*; PRD wins on *what*; BUILD_PROMPT follows both; the PNG wins on visuals; UI_PAGE_PROMPTS.md (when added) wins on page content, states and behaviour |
 
-Every phase follows the same loop: **PLAN** (`docs/plan/PXX-<name>.md`) → my "approved" → **BUILD** on `phase/PXX-<name>` → **REPORT** (`docs/plan/PXX-REPORT.md`) + local commit → wait for "next". Nothing is pushed or merged without an explicit go-ahead.
+Every phase follows the same loop: **PLAN** (`docs/plan/PXX-<name>.md`) → my "approved" → **BUILD** on `phase/PXX-<name>` → **REPORT** (`docs/plan/PXX-REPORT.md`) + local commit → wait for "next". Phase branches (`phase/*`) may be pushed so CI runs. Nothing is pushed to `main` or merged without an explicit go-ahead.
 
 ---
 
@@ -17,11 +17,11 @@ The requested order is kept. It already follows the docs' rule that the engine i
 
 | Phase | Goal (one sentence) | Delivers | Depends on | Size | Exit criteria |
 |---|---|---|---|---|---|
-| **P0 Repo and tooling** | A monorepo that lints, type-checks, tests and runs CI from the first commit. | NFR-14 (tooling half), NFR-08 (secrets handling), NFR-13 (env-var layout) | Q1, Q2 answered | S | `uv run ruff check .`, `uv run mypy --strict engine api`, `uv run pytest` pass on an empty skeleton; pre-commit runs; GitHub Actions is green on the branch; `.env.example` matches TDD §12; README skeleton; account checklist written |
+| **P0 Repo and tooling** | A monorepo that lints, type-checks, tests and runs CI from the first commit. | NFR-14 (tooling half), NFR-08 (secrets handling), NFR-13 (env-var layout) | — | S | `uv run ruff check .`, `uv run mypy --strict engine api`, `uv run pytest` pass on an empty skeleton; pre-commit runs; GitHub Actions is green on the branch; `.env.example` matches TDD §12; README rewritten in UTF-8; `docs/SETUP-ACCOUNTS.md` written; `docs/DECISIONS.md` D-001 |
 | **P1 Providers and probes (M0)** | Talk to every model through swappable providers and measure latency and the audio format before building on them. | NFR-13 (one env var per model), NFR-11 (timeout, retries, backoff), NFR-01 (measured, not yet met), FR-47 groundwork (provider error types) | P0; Workers AI token | M | Smoke scripts get replies from Qwen3, Whisper and MeloTTS; `latency_probe.py` p50/p95 over 10 runs recorded in `docs/DECISIONS.md`, with options written down if p50 > 6 s; Whisper accepts/rejects `audio/webm;codecs=opus` recorded (fallback format chosen if needed); fakes pass the same protocol tests; no network in unit tests |
 | **P2 Pure logic (no LLM)** | Every interview decision as pure, config-driven functions with 100% branch coverage. | FR-08, FR-09, FR-12, FR-15, FR-16, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25 (rules), FR-26 (row R), FR-34, FR-37, FR-50 (selection logic), NFR-13, NFR-14 | P0 | L | `policy.yaml`/`levels.yaml` load and validate (TDD §3.9 verbatim); `logic/` signals, policy, difficulty, silence, timing, scoring, body at **100% branch coverage**; required C3 test (K=0.2, C=0.8 on a first answer → CHALLENGE) passes; a signature test proves no body input reaches policy/difficulty |
-| **P3 Engine and graph (M1)** | A full interview runs end to end in a terminal, with state checkpointed in Postgres. | FR-07, FR-10, FR-11, FR-13, FR-14, FR-17, FR-30 (engine), FR-32, FR-36, FR-38 (Report schema), FR-42 (engine purge), FR-47 (engine STT/TTS fallback), FR-50 (`extend_agenda`), FR-53 (`domain_check`), NFR-11 | P1, P2; Neon project (or Q2 choice) | L | CLI interview at each level (`/silence`, `/repeat`, `/skip`, `/end`) produces a valid `Report` with fakes and once with real providers; every node's failure path tested (re-ask → default, TTS null, STT fallback, hook validation, empty extension → stretch revisit, `unsupported_role`); test proves no audio bytes in any checkpoint; `engine.begin/status/delete` work |
-| **P4 Simulator and tuning (M2)** | Prove the interviewer behaves well across candidate types and tune `policy.yaml` until it does. | PRD §3.3 calibration and scoring-consistency metrics; validates FR-10, FR-18–FR-23, FR-25, FR-36, FR-50 | P3 | M–L | 6 personas × 3 levels: every check in TDD §10 green (silent nudged → moved on; strong reaches rung ≥ 3 on 2 topics and is still interviewed at minute 27; ≥ 1 CHALLENGE for confidently-wrong; success rate 50–75%; no repeated concept; ends by 30:00; level judge ≥ 80%); golden set ±1 on every dimension; every tuning change logged in DECISIONS.md |
+| **P3 Engine and graph (M1)** | A full interview runs end to end in a terminal, with state checkpointed in Postgres. | FR-07, FR-10, FR-11, FR-13, FR-14, FR-17, FR-30 (engine), FR-32, FR-36, FR-38 (Report schema), FR-42 (engine purge), FR-47 (engine STT/TTS fallback), FR-50 (`extend_agenda`), FR-53 (`domain_check`), NFR-11 | P1, P2; Neon project (`dev` branch) | L | Synthetic samples written (Q5); CLI interview at each level (`/silence`, `/repeat`, `/skip`, `/end`) produces a valid `Report` with fakes and once with real providers; every node's failure path tested (re-ask → default, TTS null, STT fallback, hook validation, empty extension → stretch revisit, `unsupported_role`); test proves no audio bytes in any checkpoint; `engine.begin/status/delete` work |
+| **P4 Simulator and tuning (M2)** | Prove the interviewer behaves well across candidate types and tune `policy.yaml` until it does. | PRD §3.3 calibration and scoring-consistency metrics; validates FR-10, FR-18–FR-23, FR-25, FR-36, FR-50 | P3 | M–L | Tier 1 (scripted) covers every policy behaviour in CI; record/replay of LLM calls works; tier 3 (full) run for sign-off — 6 personas × 3 levels: every check in TDD §10 green (silent nudged → moved on; strong reaches rung ≥ 3 on 2 topics and is still interviewed at minute 27; ≥ 1 CHALLENGE for confidently-wrong; success rate 50–75%; no repeated concept; ends by 30:00; level judge ≥ 80%); golden set ±1 on every dimension; every tuning change logged in DECISIONS.md |
 | **P5 FastAPI layer** | A thin, secure HTTP wrapper with storage, limits, quota and cleanup. | FR-02/FR-03/FR-49 (server validation), FR-39 (202 → report), FR-43, FR-44 (endpoint), FR-45 (resume window), FR-46, FR-48, FR-52 (partial report), NFR-03/NFR-04 (server timing), NFR-06, NFR-07, NFR-08 | P3 | M | Every endpoint, status and error code in TDD §5 tested with `TestClient` + fakes; migrations create §7 tables idempotently; per-IP limits, quota guard (with active-session reserve), resume window, partial-or-expire and delete tested; security tests (magic bytes, oversize, injected instructions, no key points in responses, no transcript in logs) pass; CORS allow-list tested |
 | **P6 Frontend foundation** | The design system and every page up to the interview room, wired to the real API. | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07 (UI), FR-46 (UI), FR-48 (UI), FR-53 (UI), NFR-05, NFR-09 (these pages), NFR-10 | P5; `docs/UI_PAGE_PROMPTS.md` (stop and ask if missing) | M | Tokens/components match `design-system.png`; Landing, Setup, Consent, Device check, Preparing, About, Privacy, 404 and every listed state work at 1366×768, 1440×900 and 1536×864; keyboard-only walkthrough passes; vitest green; screenshots beside PNG references in the report |
 | **P7 Interview room and audio (M3)** | A full 30-minute spoken interview works locally in the browser. | FR-12 (hard stop), FR-25–FR-31, FR-45 (client resume), FR-47 (client fallbacks), FR-49 (3-min cap), FR-51, NFR-01, NFR-02, NFR-03, NFR-09 (room) | P6 | L | Reducer, end-of-turn check, silence timers and timeline builder covered by vitest; on-device speech used only with `processLocally`, pause-only path otherwise; a real 30-min spoken interview completes with p50 turn latency ≤ 6 s and real neuron usage recorded; typed fallback, barge-in, reload-resume and hard stop verified |
@@ -153,12 +153,12 @@ These hex values are read by eye from the mockup. P6 will sample exact values fr
 
 ## 4. Cross-cutting rules
 
-- **Branches.** Each phase gets `phase/PXX-<name>` (e.g. `phase/P3-engine`) off `main`, once `docs/v1.1` is merged (Q1). No pushes or merges without your go-ahead.
+- **Branches.** Each phase gets `phase/PXX-<name>` (e.g. `phase/P3-engine`) off `main` (`docs/v1.1` is merged, Q1). Phase branches may be pushed for CI (Q6). Never push to `main` or merge without your go-ahead.
 - **Commits.** Conventional Commits (`feat(engine): …`, `test(logic): …`, `docs(plan): …`, `chore(ci): …`), small and test-passing, each ending with the `Co-Authored-By` attribution line.
 - **Secrets.** Never committed. `.env` is git-ignored and `.env.example` has no values. Local secrets live in `.env`, Render secrets in its dashboard, CI uses GitHub Actions secrets only for jobs that need real providers (none by default). Pre-commit runs `detect-private-key` and blocks `.env` files. The logger is an allow-list (TDD §11).
 - **Dependencies.** Only the TDD's stack. Anything else, or anything needing an account or card, is asked about first.
 - **Python.** 3.12 only: `uv python install 3.12`, `uv venv --python 3.12`. The system 3.14 is never used.
-- **Tests.** No network in unit tests (provider fakes). Tests that need Postgres are marked `pg` and run against a real database (Q2). Real-provider scripts live in `engine/scripts/` and never run in CI.
+- **Tests.** No network in unit tests (provider fakes). Unit and engine tests use no database (`InMemorySaver`, fakes). Tests that need Postgres are marked `pg`: locally they use `TEST_DATABASE_URL` (Neon `dev` branch), in CI a `postgres:16` service container; skipped when the variable is unset. Tests never touch the Neon `main` branch (Q2). Real-provider scripts live in `engine/scripts/` and never run in CI.
 - **`docs/DECISIONS.md`.** Append-only. Entries are numbered `D-001…` with: date, phase, context, decision, alternatives, source link (for external facts). It records every deviation from the docs, every tuning change in P4, every probe result, and every case where current library or Cloudflare docs overrode the TDD.
 - **File size.** No file over ~300 lines; split before it grows.
 
@@ -171,7 +171,7 @@ These hex values are read by eye from the mockup. P6 will sample exact values fr
 | 1 | Two LLM calls + STT + TTS push turn latency over 6 s | **P1** (`latency_probe.py`), confirmed in P7 | Trim context, shorter outputs, smaller model for `write_turn`, skip voicing the rephrase until needed |
 | 2 | Whisper rejects `audio/webm;codecs=opus` | **P1** | Ogg/Opus, else 16 kHz WAV via AudioWorklet with a 6 MB cap (TDD §12) |
 | 3 | Qwen3 on Workers AI lacks reliable JSON mode, or leaves the free plan | **P1** | Schema-in-prompt + validate + re-ask; swap model via `LLM_MODEL`/`LLM_PROVIDER` |
-| 4 | **Simulator neuron cost:** 18 persona×level runs at ~1,700 neurons each (interviewer + candidate LLM, fake TTS) ≈ 30k neurons, i.e. ~3 days of free quota per full sweep, before any tuning iterations | **P4** (planned up front) | See Q3: spread runs over days, sample the matrix, or use a second free LLM for the persona role |
+| 4 | **Simulator neuron cost:** 18 persona×level runs at ~1,700 neurons each (interviewer + candidate LLM, fake TTS) ≈ 30k neurons, i.e. ~3 days of free quota per full sweep, before any tuning iterations | **P4** (planned up front) | Three simulator tiers + record/replay (Q3); a second free provider for the persona is decided in P4, with your OK before any account |
 | 5 | `PostgresSaver` + `interrupt()` behaviour or checkpoint size on Neon's 1 GB | **P3** | Audio kept out of state (C5); measure checkpoint bytes per interview; prune old checkpoints at report time |
 | 6 | Render's 0.1 CPU / 512 MB is too slow for PDF parsing and the graph | **P5** (local profiling with limits), confirmed in **P10** | Lighter parsing, smaller payloads |
 | 7 | CHALLENGE / difficulty targets not reachable with the specified thresholds | **P2** (unit) and **P4** (simulator) | Tune `policy.yaml`, log in DECISIONS.md |
@@ -182,26 +182,27 @@ These hex values are read by eye from the mockup. P6 will sample exact values fr
 
 ---
 
-## 6. Conflicts and notes found while reading
+## 6. Conflicts and notes found while reading (resolved 2026-11-26)
 
-1. **Precedence wording.** The PRD and TDD headers still say the build prompt "wins on conflict". Your rule (TDD wins on how, PRD on what) is followed, and BUILD_PROMPT v1.1 now says the same. The PRD/TDD header lines can be reworded later if you want; I didn't change them, since that wasn't in the fix list.
-2. **TDD §1** says STT runs "inside one LangGraph graph", but C5 moves answer STT into `engine.send` before the graph resumes. C5 is followed.
-3. **TDD §6.4** shows "deleted at `created_at` + 24 h" on the report page, but `Report` has no `created_at`. P5 will add it to the `GET /report` response from `reports.created_at` (logged in DECISIONS.md).
-4. **`gen_clips.py`** needs real MeloTTS. Clips are generated once (P3) and committed as build assets: they hold no personal data, and the docs say they ship in the image.
-5. **`docs/suggestions.md`** is the v1.1 change request, now applied. It stays as history. `instructions_project/HANDOFF_PROMPT_DOCS.md` is left in place.
-6. **README.md** is restored but UTF-16 encoded ("# Intvia"). P0 rewrites it as UTF-8.
+1. **Precedence wording.** ✅ PRD and TDD header lines now read: "TECHNICAL_DESIGN.md wins on how, PRD.md wins on what; BUILD_PROMPT.md follows both." A change-log line was added to each.
+2. **TDD §1 STT placement.** ✅ Accepted: C5 is followed (answer STT runs in `engine.send` before the graph resumes).
+3. **Report `created_at`.** ✅ Accepted: P5 adds it to the `GET /report` response from `reports.created_at`, logged in DECISIONS.md.
+4. **`gen_clips.py`.** ✅ Accepted: clips generated once in P3 and committed as build assets.
+5. **`docs/suggestions.md`.** ✅ Accepted: kept as history; `instructions_project/HANDOFF_PROMPT_DOCS.md` left in place.
+6. **README.md encoding.** ✅ Accepted: P0 rewrites it as UTF-8.
 
 ---
 
-## 7. Questions to answer before P0
+## 7. Questions before P0 (answered 2026-11-26)
 
-1. **Merge `docs/v1.1` into `main` before P0?** Recommended: yes, so every phase branch starts from the v1.1 docs.
-2. **Postgres for tests (no Docker or local Postgres here).** Recommended: unit tests use LangGraph's in-memory saver and fakes; `pg`-marked integration tests run locally against a **Neon `dev` branch** and in CI against a free GitHub Actions `postgres` service container. Alternative: install Docker Desktop and run Postgres locally.
-3. **Simulator LLM budget (P4).** Options:
-   (a) Workers AI only, with the sweep spread over ~3–4 days per tuning round;
-   (b) add a free Groq or Gemini account (no card) for the **candidate persona** role only, keeping the interviewer on Workers AI;
-   (c) Ollama locally for the persona.
-   Recommended: (b), or (a) if you'd rather not create another account.
-4. **Accounts.** I'll list the steps in P0. Can you create the **Cloudflare Workers AI token** (Workers AI scope only) and a **Neon project** before P1/P3? Render and Cloudflare Pages are only needed in P10.
-5. **Sample resumes and JDs.** Should I write synthetic ones (no real people) for `samples/`, or will you supply anonymised real ones?
-6. **CI.** OK to enable GitHub Actions on `krishdhama/Intvia` (the free tier for this repo)? CI needs a push, so the first push happens when you say so.
+1. **Merge `docs/v1.1` into `main`.** ✅ Yes. Already done: `main`, `docs/v1.1` and `origin/main` all point at the same commit (`4f503fc`), so the fast-forward is a no-op.
+2. **Postgres for tests.** ✅ Unit and engine tests use no database (`InMemorySaver` and fakes). `pg`-marked tests use `TEST_DATABASE_URL`: the Neon `dev` branch locally, a Postgres service container in CI. Skipped when unset. Never the Neon `main` branch.
+3. **Simulator budget.** ✅ Three tiers:
+   - Tier 1 **scripted**: canned persona answers, fixed analysis values, fake providers. Zero neurons, runs in CI, covers every policy behaviour.
+   - Tier 2 **mini**: 1 persona × 1 level × a 10-minute interview on real Workers AI, for daily tuning.
+   - Tier 3 **full**: once, for M2 sign-off, spread across days.
+   - Record/replay of LLM calls, keyed by prompt hash.
+   - Whether a free second provider is needed for the persona role is decided in P4; you are asked before any account is created.
+4. **Accounts.** ✅ You are creating the Cloudflare Workers AI token and the Neon project (branches `main` and `dev`). P0 writes `docs/SETUP-ACCOUNTS.md`: exact steps, Cloudflare token permission names verified against Cloudflare's current docs, env vars to fill, and how to test each.
+5. **Samples.** ✅ Synthetic only (written in P3): 2 resumes and 2 JDs per level, a mix of PDF and DOCX, plus edge cases: a scanned-image PDF (no text), a non-software JD, a resume with an injected instruction, and a file over 5 MB (generated at test time, never committed). `samples/private/` is git-ignored (P0).
+6. **CI.** ✅ GitHub Actions enabled on `krishdhama/Intvia`. Phase branches (`phase/*`) may be pushed so CI runs. Never push to `main` or merge without your go-ahead.

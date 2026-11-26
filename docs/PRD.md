@@ -5,11 +5,13 @@
 | Status | Draft for build |
 | Version | 1.1 |
 | Date | 2026-11-25 |
-| Sources of truth | `Intvia — Product Requirements (v1).md` (working PRD), `INTVIA_BUILD_PROMPT.md` (engineering brief; wins on conflict), v1.1 design review |
+| Sources of truth | `Intvia — Product Requirements (v1).md` (working PRD), `INTVIA_BUILD_PROMPT.md` (engineering brief), v1.1 design review |
+| Precedence | TECHNICAL_DESIGN.md wins on how, PRD.md wins on what; BUILD_PROMPT.md follows both. |
 | Companion docs | `SITEMAP.md` (pages and routes), `TECHNICAL_DESIGN.md` (TDD: formulas, schemas, API) |
 
 ## Changes in v1.1
 
+- 2026-11-26: the header precedence line now reads "TECHNICAL_DESIGN.md wins on how, PRD.md wins on what; BUILD_PROMPT.md follows both." (replaces "build prompt wins on conflict").
 - C0: the backend moves from Hugging Face Spaces to a **Render free web service + Neon free Postgres**, because Docker Spaces now need a paid plan and Spaces disk is not persistent. Updated NFR-05, NFR-11, §9.2, §9.3 and §9.4.
 - C1: new **FR-50** "No early end for strong candidates". FR-22's third criterion now mentions agenda extension. The budget includes up to 2 extension calls, so the interview total is ~2,340 neurons (§3.3, NFR-06).
 - C2: **FR-23** and §7.5 now use the mean P of the last 4 answers, with at most one change every 2 answers.

@@ -5,11 +5,13 @@
 | Version | 1.1 |
 | Date | 2026-11-25 |
 | Implements | `PRD.md` (FR-01…FR-53, NFR-01…NFR-14) |
-| Sources of truth | `INTVIA_BUILD_PROMPT.md` (wins on conflict), `Intvia — Product Requirements (v1).md`, v1.1 design review |
+| Sources of truth | `INTVIA_BUILD_PROMPT.md`, `Intvia — Product Requirements (v1).md`, v1.1 design review |
+| Precedence | TECHNICAL_DESIGN.md wins on how, PRD.md wins on what; BUILD_PROMPT.md follows both. |
 | Pages | `SITEMAP.md` |
 
 ## Changes in v1.1
 
+- 2026-11-26: the header precedence line now reads "TECHNICAL_DESIGN.md wins on how, PRD.md wins on what; BUILD_PROMPT.md follows both." (replaces "build prompt wins on conflict").
 - **C0 Hosting:** the backend moves from Hugging Face Spaces to a **Render free web service (Docker)**, and storage from local SQLite to **Neon free Postgres** (one `DATABASE_URL`; checkpointer = `PostgresSaver`). Updated §1, §2, §7, §8, §11, §12 and `.env.example`. ADR-02 rewritten; ADR-06 added. Issue 11 resolved.
 - **C1 Agenda extension:** new node `extend_agenda`; `next_topic` extends the agenda or picks a stretch revisit before it would WRAP (§3.2, §3.3, §3.7, §3.9). The budget gets an extension row (§8). The simulator's strong persona must still be interviewing at minute 27 (§10). FR-50.
 - **C2 Difficulty controller:** uses the mean P of the last 4 answers, with a 2-answer cooldown (§3.5, §3.9). `controller_window` is replaced by `recent_p` and `since_change`. Issue 7 resolved.
