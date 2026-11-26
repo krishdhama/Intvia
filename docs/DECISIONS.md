@@ -41,3 +41,30 @@ Each entry gives the date, phase, context, decision, alternatives and source.
 - **Decision:** `.env.example` gets `TEST_DATABASE_URL=` under the comment `# Tests (Neon dev branch; never main)`. Added for convenience. It is read only by the test suite (root `conftest.py` and `pg` tests), never by app code.
 - **Alternatives:** Document it only in SETUP-ACCOUNTS and set it in the shell.
 - **Source:** User answer to P0 open question 1 (2026-11-26).
+
+## D-004: P2 pure-logic assumptions
+
+- **Date:** 2026-11-26
+- **Phase:** P2
+- **Context:** TDD §3.4–3.12 leaves some interfaces and edge cases open. P2 was built unattended, so each gap got the option closest to the TDD, marked [ASSUMPTION]. Full table with reasons: `docs/plan/P2-pure-logic.md` §6 and `docs/plan/P2-REPORT.md` §3.
+- **Decision:**
+  - A-1: `choose_move(ctx, event, cfg, level)` takes a `PolicyContext` and an `AnswerOutcome` (intent, empty, signals) instead of graph state, so body metrics cannot reach it.
+  - A-2: `choose_move` resolves every SWITCH through `timing.next_topic` and returns SWITCH (with `extend`/`revisit`) or WRAP.
+  - A-3: after `extend_agenda`, `switch_topic()` re-runs selection with `allow_extend=False`.
+  - A-4: warm-up = `current_topic is None`; rows R and 0–4 apply; any other answer → SWITCH to the first topic (kind `question`).
+  - A-5: WRAP (rule 1, End, or a SWITCH that ends in WRAP) closes the current topic with the normal outcome rule.
+  - A-6: `next_topic` returns WRAP when `remaining − 120 ≤ 0`.
+  - A-7: topic choice = largest section deficit, then lowest priority number, then agenda order; main block = 1500 s from `policy.yaml`.
+  - A-8: K with no key points drops coverage and renormalises the other two weights.
+  - A-9: fluency duration = last segment end − first segment start; latency with no `first_speech_ts` uses `typed_default_L`.
+  - A-10: no-answer signals are all 0.
+  - A-11: `default_agenda()` moves to P3.
+  - A-12: mean P is rounded to 9 decimals before the 0.70/0.55 comparisons.
+  - A-13: overall rounds half up; nothing rated → 0, "Needs practice".
+  - A-14: body tips: fixed rule order, padded to 2 neutral tips, capped at 3; look-aways ≥ 2/min and tense share > 30% trigger tips; zero frames → "Face not visible…".
+  - A-15: rule 2 (third silence) folds P = 0 into the topic score inside the policy; the node feeds P = 0 to the difficulty controller when `decision.no_answer` is set.
+  - A-16: `turns` and `scored` are incremented by `signals.record_scored` (scored answers and no-answers); clarifications change neither.
+  - A-17: the topic cap turning a planned CHALLENGE/DEEPEN into SWITCH uses the EMA outcome rule (not `mastered`).
+  - A-18: `difficulty.recent_p` keeps only the last `window` (4) values.
+- **Alternatives:** Mirror the TDD's `choose_move(state, …)` signature exactly; that needs the full `InterviewState` (P3) and lets body metrics into the policy's inputs.
+- **Source:** TDD §3.4–3.8, §3.12, §6.3; PRD §7.
