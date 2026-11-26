@@ -33,6 +33,12 @@ extend-exclude = ["frontend", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+# SIM300 misreads the TDD's signal names (sig.K, sig.P) as constants and wants Yoda conditions.
+ignore = ["SIM300"]
+
+[tool.ruff.lint.per-file-ignores]
+# The policy table reads best as one row per line.
+"engine/tests/test_policy_rows.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["intvia", "api"]
