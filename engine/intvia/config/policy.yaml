@@ -1,0 +1,122 @@
+version: 1
+
+interview:
+  duration_s: 1800
+  warmup_end_s: 180
+  wrap_remaining_s: 120          # rule 1
+  overrun_max_s: 120             # a running answer may finish until 32:00
+  max_answer_s: 180
+
+signals:
+  k_weights: {correctness: 0.3333, depth: 0.3333, coverage: 0.3334}   # [ASSUMPTION]
+  confidence_weights: {A: 0.30, F: 0.25, L: 0.20, S: 0.25}
+  performance_weights: {K: 0.60, C: 0.40}
+  topic_ema_alpha: 0.5
+  typed_default_F: 0.6
+  typed_default_L: 0.6
+  fluency:                       # [ASSUMPTION] shape and caps
+    weights: {pause_ratio: 0.5, longest_pause: 0.3, fillers: 0.2}
+    pause_ratio_cap: 0.5
+    longest_pause_cap_s: 8
+    fillers_per_min_cap: 12
+    filler_words: ["um", "uh", "erm", "hmm", "you know", "sort of", "kind of"]
+  latency:                       # [ASSUMPTION] shape
+    late_weight: 0.5
+    late_scale_gaps: 2           # late time normalised by 2 × nudge_gap_s
+    penalty_per_nudge: 0.25
+
+policy:
+  stuck_topic_score: 0.40        # rule 6
+  min_scored_for_topic_switch: 2 # rule 6: topic_score part needs ≥ 2 scored answers (v1.1, C3)
+  confident_wrong: {k_below: 0.40, c_at_least: 0.70}   # rule 7
+  strong_p: 0.75                 # rules 8–9
+  probe_s_below: 0.40            # rule 10
+  max_scaffolds: 1               # rule 5
+  max_laterals: 2                # rule 11
+  max_topic_turns: 5
+  sde2_ceiling_challenge: true
+  leave_solid_at_ema: 0.6        # [ASSUMPTION] outcome on leaving a topic
+
+difficulty:                      # v1.1 (C2): mean P, not a success-rate window
+  window: 4
+  raise_above_mean_p: 0.70
+  lower_below_mean_p: 0.55
+  cooldown_answers: 2
+
+metrics:
+  success_p: 0.6                 # simulator "success rate 50–75%" check only
+
+agenda:                          # v1.1 (C1)
+  extend_when_pending_le: 2
+  extend_min_remaining_s: 480
+  max_extensions: 2
+  extension_topics: 3
+  stretch_revisit: true
+
+silence:
+  think_base_s: 6
+  think_per_difficulty_s: 2
+  think_max_s: 16
+  nudge_gap_s: 12
+  eot_check_s: 1.5
+  midanswer_backchannel_s: 5
+  end_of_turn_pause_s: 2.5
+  unfinished_endings: ["and", "so", "because", "like", "um", "uh", "but", "or"]
+
+lines:                           # fixed lines, pre-voiced
+  nudge1: "Take your time; thinking out loud is fine."
+  move_on: "No problem, let's look at something else."
+  backchannel: "Mm-hm, go on."
+  cut_off: "Let me stop you there."
+  wrap: "We're almost at time, so let's stop here."
+  acknowledgements: ["Okay.", "Got it.", "Right.", "Mm-hm.", "Understood.", "Okay, noted."]
+  greeting: "Hi, thanks for joining. We have about thirty minutes, and I'll ask about your background and some technical topics. To start, walk me through your background."
+  closing: "That's all we have time for. Thank you for your time today. Your report will be ready in about a minute."
+  fallback_lateral: "Can you tell me more about how you'd approach that?"
+
+scoring:
+  dimension_weights:
+    correctness: 0.30
+    depth: 0.25
+    problem_solving: 0.15
+    communication: 0.15
+    ownership: 0.15
+  labels: {ready: 80, almost: 60}
+  body_min_face_ratio: 0.5       # [ASSUMPTION] "most of the interview"
+
+llm:
+  temperature_write: 0.4
+  temperature_analyze: 0.0
+  thinking: false
+  timeout_s: 20
+  retries: 2
+  backoff_base_s: 1.0            # 1 s, 2 s
+  reask_on_invalid: 1
+  context_last_exchanges: 4
+  summary_every: 4
+  max_question_words: 40
+  max_question_sentences: 2
+
+quota:
+  daily_neurons: 10000
+  min_to_start: 2500
+  reset_utc_hour: 0
+  rates:                         # neurons, Nov 2026
+    llm_input_per_m_tokens: 4625
+    llm_output_per_m_tokens: 30475
+    stt_per_audio_min: 46.63
+    tts_per_audio_min: 18.63
+  per_ip_active: 1
+  per_ip_daily: 1                # raise when the daily quota grows
+
+session:
+  resume_window_s: 600
+  report_ttl_s: 86400
+  cleanup_interval_s: 3600
+  partial_report_min_scored: 5   # v1.1 (C9)
+
+uploads:
+  max_resume_bytes: 5242880
+  resume_types: ["pdf", "docx"]
+  min_jd_chars: 200
+  max_answer_bytes: 5242880

@@ -1,8 +1,11 @@
-"""Env settings (TDD §12). Secrets are optional until a feature calls `require`."""
+"""Env settings (TDD §12) and the policy/levels YAML loaders (TDD §3.9)."""
 
 from pathlib import Path
 
+import yaml
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from intvia.config.models import LevelsConfig, PolicyConfig
 
 # Editable install: engine/intvia/config/loader.py -> repo root. A missing .env is ignored.
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -47,3 +50,21 @@ def require(settings: Settings, *names: str) -> tuple[str, ...]:
             "Copy .env.example to .env and fill them in (see docs/SETUP-ACCOUNTS.md)."
         )
     return tuple(values)
+
+
+CONFIG_DIR = Path(__file__).resolve().parent
+
+
+def _read_yaml(path: Path) -> object:
+    with path.open(encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def load_policy(path: Path = CONFIG_DIR / "policy.yaml") -> PolicyConfig:
+    """Load and validate policy.yaml; raises pydantic.ValidationError on bad config."""
+    return PolicyConfig.model_validate(_read_yaml(path))
+
+
+def load_levels(path: Path = CONFIG_DIR / "levels.yaml") -> LevelsConfig:
+    """Load and validate levels.yaml; raises pydantic.ValidationError on bad config."""
+    return LevelsConfig.model_validate(_read_yaml(path))
