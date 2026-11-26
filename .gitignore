@@ -21,3 +21,6 @@ dist/
 
 # Private samples (real resumes/JDs never committed)
 samples/private/
+
+# TypeScript build info
+*.tsbuildinfo
