@@ -72,14 +72,22 @@ def test_switch_wraps_when_nothing_is_left(policy: PolicyConfig, levels: LevelsC
     assert d.topic_states["caching"].status == "solid"
 
 
-def test_just_mastered_topic_is_itself_a_revisit_candidate(
+def test_just_mastered_topic_is_not_its_own_revisit(
     policy: PolicyConfig, levels: LevelsConfig
 ) -> None:
-    # TDD §3.7 as written: the topic just mastered (priority 1) is the best revisit. Flagged in
-    # P2-REPORT for review; kept verbatim until decided.
+    # D-005 (proposed): the topic being left is skipped, so nothing else mastered -> WRAP.
     states = _states(hashing="solid", project_x="solid", testing="solid", git="struggling")
     d = decide(make_ctx(states=states, extensions=2), STRONG, policy, levels)
-    assert (d.move, d.topic, d.revisit) == ("SWITCH", "caching", True)
+    assert (d.move, d.topic) == ("WRAP", None)
+    assert d.topic_states["caching"].status == "mastered"
+
+
+def test_just_mastered_topic_revisits_a_different_mastered_topic(
+    policy: PolicyConfig, levels: LevelsConfig
+) -> None:
+    states = _states(hashing="solid", project_x="mastered", testing="solid", git="struggling")
+    d = decide(make_ctx(states=states, extensions=2), STRONG, policy, levels)
+    assert (d.move, d.topic, d.revisit) == ("SWITCH", "project_x", True)
 
 
 def test_switch_passes_trimmed_budget(policy: PolicyConfig, levels: LevelsConfig) -> None:

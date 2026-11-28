@@ -211,6 +211,7 @@ def _switch(
         level.split,
         cfg,
         allow_extend=allow_extend,
+        leaving=ctx.current_topic,
     )
     if nxt.action == "wrap":
         return Decision(rule=rule, move="WRAP", kind="closing", topic=None, topic_states=states)

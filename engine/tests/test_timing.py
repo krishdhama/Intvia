@@ -148,6 +148,12 @@ def test_revisits_best_priority_mastered_topic(policy: PolicyConfig) -> None:
     assert (result.action, result.topic) == ("revisit", "hashing")
 
 
+def test_revisit_skips_the_topic_being_left(policy: PolicyConfig) -> None:
+    states = _states(AGENDA, **DONE)
+    result = timing.next_topic(AGENDA, states, 1500, 2, SPLIT, policy, leaving="hashing")
+    assert (result.action, result.topic) == ("revisit", "project_x")
+
+
 def test_revisit_only_once_per_topic(policy: PolicyConfig) -> None:
     states = _states(AGENDA, **DONE)
     states["hashing"].revisited = True

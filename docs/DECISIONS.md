@@ -68,3 +68,12 @@ Each entry gives the date, phase, context, decision, alternatives and source.
   - A-18: `difficulty.recent_p` keeps only the last `window` (4) values.
 - **Alternatives:** Mirror the TDD's `choose_move(state, …)` signature exactly; that needs the full `InterviewState` (P3) and lets body metrics into the policy's inputs.
 - **Source:** TDD §3.4–3.8, §3.12, §6.3; PRD §7.
+
+## D-005: [PROPOSED] Stretch revisit skips the topic being left
+
+- **Date:** 2026-11-28
+- **Phase:** P2 follow-up (side branch `fix/stretch-revisit-skip-current`, unmerged; owner decides)
+- **Context:** TDD §3.7 picks the highest-priority `mastered` topic for a stretch revisit. When the last pending topic is the one just mastered, that same topic is picked and re-entered at max rung at once (P2-REPORT §3).
+- **Decision (proposed):** `timing.next_topic(..., leaving=current_topic)` excludes the topic being left from revisit candidates. If no other mastered topic remains, the move is WRAP.
+- **Alternatives:** keep the TDD wording (on `phase/P2-pure-logic` and every branch stacked on it).
+- **Source:** TDD §3.7; P2-REPORT §3.

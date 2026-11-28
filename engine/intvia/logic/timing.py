@@ -55,11 +55,13 @@ def next_topic(
     cfg: PolicyConfig,
     *,
     allow_extend: bool = True,
+    leaving: str | None = None,
 ) -> NextTopic:
     """Pick what follows a SWITCH: a topic, an agenda extension, a stretch revisit or WRAP.
 
     `allow_extend=False` is used for the re-run after `extend_agenda`, so one extension
     that leaves <= 2 topics pending cannot trigger another at once (A-3).
+    `leaving` is the topic being left; it is never its own stretch revisit (D-005).
     """
     ag = cfg.agenda
     available = remaining - cfg.interview.wrap_remaining_s
@@ -78,7 +80,9 @@ def next_topic(
         revisits = [
             t
             for t in agenda
-            if states[t.name].status == "mastered" and not states[t.name].revisited
+            if states[t.name].status == "mastered"
+            and not states[t.name].revisited
+            and t.name != leaving
         ]
         if ag.stretch_revisit and revisits:
             best = min(revisits, key=lambda t: (t.priority, order[t.name]))
