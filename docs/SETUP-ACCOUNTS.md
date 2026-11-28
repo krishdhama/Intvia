@@ -63,13 +63,15 @@ Load `.env` into the current PowerShell session first (empty lines are skipped):
 Get-Content .env | Where-Object { $_ -match '^\s*([A-Z_]+)=(.+)$' } | ForEach-Object { Set-Item "env:$($Matches[1])" $Matches[2] }
 ```
 
-**Cloudflare token.** Expect `status : active` inside `result`.
+**Cloudflare token.** Expect `status : active` inside `result`. A token created under *Manage account → Account API Tokens* is account-owned; verify it with:
 
 ```powershell
-(Invoke-RestMethod -Uri "https://api.cloudflare.com/client/v4/user/tokens/verify" -Headers @{ Authorization = "Bearer $env:CF_API_TOKEN" }).result
+(Invoke-RestMethod -Uri "https://api.cloudflare.com/client/v4/accounts/$env:CF_ACCOUNT_ID/tokens/verify" -Headers @{ Authorization = "Bearer $env:CF_API_TOKEN" }).result
 ```
 
-[VERIFY] This is the endpoint for *user* tokens (source: <https://developers.cloudflare.com/fundamentals/api/troubleshooting/>). If the dashboard created an *account* token and this call returns an auth error, use `https://api.cloudflare.com/client/v4/accounts/$env:CF_ACCOUNT_ID/tokens/verify` instead. Cloudflare's pages I read did not document that endpoint.
+A token created under *My Profile → API Tokens* is user-owned; verify it with `https://api.cloudflare.com/client/v4/user/tokens/verify` instead (same header).
+
+Source: <https://developers.cloudflare.com/api/resources/accounts/subresources/tokens/methods/verify>
 
 **Cloudflare Workers AI call.** This costs a handful of neurons out of the free 10,000 per day. Expect `success : True` and a short reply in `result.response`.
 
