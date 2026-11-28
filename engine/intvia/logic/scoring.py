@@ -2,15 +2,13 @@
 
 import math
 from collections.abc import Iterator
-from typing import Literal
 
 from pydantic import BaseModel
 
 from intvia.config.models import Dimension, LevelProfile, ScoringCfg
 from intvia.logic.signals import norm
+from intvia.records import Label
 from intvia.schemas import Ratings
-
-Label = Literal["Ready", "Almost there", "Needs practice"]
 
 
 class RatedAnswer(BaseModel):

@@ -1,4 +1,4 @@
-"""Domain schemas used by logic/ (TDD §3.3, §6.3). Only what P2 needs; P3 adds the rest."""
+"""Domain schemas (TDD §3.3, §6.3). Exchange and Report live in records.py (they need events)."""
 
 from typing import Annotated, Literal
 
@@ -9,6 +9,61 @@ TopicStatus = Literal["pending", "active", "mastered", "solid", "struggling", "n
 Intent = Literal["answer", "clarification_request", "dont_know", "off_topic", "meta_request"]
 
 Rating = Annotated[int, Field(ge=1, le=5)]
+
+
+class Project(BaseModel):
+    name: str
+    summary: str = ""
+    own_role: str = ""
+    tech: list[str] = []
+
+
+class Role(BaseModel):
+    title: str
+    company: str = ""
+    years: float = 0
+    highlights: list[str] = []
+
+
+class CandidateProfile(BaseModel):
+    name: str | None = None
+    skills: list[str] = []
+    projects: list[Project] = []
+    roles: list[Role] = []
+    years: float = 0
+
+
+class JobProfile(BaseModel):
+    title: str
+    required_skills: list[str] = []
+    nice_to_have: list[str] = []
+    seniority: str | None = None
+
+
+class DomainCheck(BaseModel):
+    """C12: a non-software JD fails setup; a non-software resume alone is a warning."""
+
+    jd_is_software_role: bool
+    resume_is_software: bool
+    reason: str = ""
+
+
+class ParsedInputs(BaseModel):
+    """The parse_inputs LLM output."""
+
+    candidate: CandidateProfile
+    job: JobProfile
+    domain_check: DomainCheck
+
+
+class SkillFit(BaseModel):
+    skill: str
+    status: Literal["strong", "claimed", "missing"]
+    evidence: str = ""
+
+
+class FitAnalysis(BaseModel):
+    skills: list[SkillFit] = []
 
 
 class Ratings(BaseModel):

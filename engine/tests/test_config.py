@@ -109,3 +109,30 @@ def test_anchor_missing_a_level_is_named() -> None:
     del data["anchors"]["caching"]["sde1"]
     with pytest.raises(ValidationError, match="anchors missing a level: caching"):
         LevelsConfig.model_validate(data)
+
+
+ANCHOR_TOPICS = {
+    "database_indexing", "caching", "rest_api_design", "concurrency", "oop", "hashing",
+    "sql_joins", "os_processes_threads", "networking", "testing", "git", "message_queues",
+    "authentication", "react_state", "cloud_basics",
+}  # fmt: skip
+
+
+def test_all_15_anchor_topics_have_every_level(levels: LevelsConfig) -> None:
+    assert set(levels.anchors) == ANCHOR_TOPICS
+    for topic, per_level in levels.anchors.items():
+        assert set(per_level) == {"intern", "sde1", "sde2"}, topic
+        assert all(q.strip().endswith("?") or q.strip().endswith(".") for q in per_level.values())
+
+
+def test_every_level_has_full_rubric_anchors(levels: LevelsConfig) -> None:
+    for name, profile in levels.levels.items():
+        assert set(profile.rubric) == {"correctness", "depth", "problem_solving", "ownership"}, name
+        assert all(set(a) == {1, 3, 5} for a in profile.rubric.values()), name
+
+
+def test_v1_1_policy_blocks(policy: PolicyConfig) -> None:
+    assert policy.metrics.success_p == 0.6
+    assert policy.session.partial_report_min_scored == 5  # C9
+    assert policy.quota.rates.stt_per_audio_min == 46.63
+    assert policy.quota.min_to_start == 2500

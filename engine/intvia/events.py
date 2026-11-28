@@ -1,10 +1,13 @@
-"""Event contract (TDD §3.1). Turn/TurnRecord arrive with the engine in P3."""
+"""Event contract and turns (TDD §3.1, v1.1 C5/C6)."""
 
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from intvia.schemas import BodyMetrics
+
+# Audio bytes are not valid UTF-8, so JSON carries them as base64.
+B64 = ConfigDict(ser_json_bytes="base64", val_json_bytes="base64")
 
 Level = Literal["intern", "sde1", "sde2"]
 TurnKind = Literal["greeting", "question", "follow_up", "nudge", "backchannel", "bridge", "closing"]
@@ -41,6 +44,8 @@ class SttMeta(BaseModel):
 
 
 class AnswerEvent(BaseModel):
+    model_config = B64
+
     type: Literal["answer"] = "answer"
     audio: bytes | None = None
     text: str | None = None
@@ -81,3 +86,46 @@ class SilencePlan(BaseModel):
     end_of_turn_pause_s: float = 2.5
     eot_check_s: float = 1.5
     max_answer_s: float = 180
+
+
+class Turn(BaseModel):
+    """Public: what clients receive. Never carries key points (FR-17)."""
+
+    model_config = B64
+
+    text: str
+    audio_mp3: bytes | None  # None: the client speaks the text with browser TTS
+    kind: TurnKind
+    silence_plan: SilencePlan | None  # None for nudge/backchannel/closing: keep current timers
+    remaining_s: int
+    done: bool
+
+
+class TurnRecord(BaseModel):
+    """Internal: stored in graph state, never sent to clients. Holds audio refs, not bytes (C5)."""
+
+    text: str
+    kind: TurnKind
+    silence_plan: SilencePlan | None = None
+    remaining_s: int
+    done: bool = False
+    audio_ref: str | None = None  # key into turn_audio or a clip name; never bytes
+    rephrase_audio_ref: str | None = None
+    move: Move | None = None
+    topic: str | None = None
+    concept: str | None = None
+    hook: str | None = None  # C6
+    key_points: list[str] = []  # hidden; sending them would leak the answer
+    rephrase: str | None = None
+    difficulty: int
+    rung: int
+
+    def public(self, audio_mp3: bytes | None) -> Turn:
+        return Turn(
+            text=self.text,
+            audio_mp3=audio_mp3,
+            kind=self.kind,
+            silence_plan=self.silence_plan,
+            remaining_s=self.remaining_s,
+            done=self.done,
+        )
