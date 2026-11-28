@@ -68,3 +68,22 @@ Each entry gives the date, phase, context, decision, alternatives and source.
   - A-18: `difficulty.recent_p` keeps only the last `window` (4) values.
 - **Alternatives:** Mirror the TDD's `choose_move(state, …)` signature exactly; that needs the full `InterviewState` (P3) and lets body metrics into the policy's inputs.
 - **Source:** TDD §3.4–3.8, §3.12, §6.3; PRD §7.
+
+## D-006: [ASSUMPTION] P3a schema and report-logic assumptions
+
+- **Date:** 2026-11-28
+- **Phase:** P3a (autonomous plan "P3"; built unattended). D-005 is reserved for the proposed S1 fix on `fix/stretch-revisit-skip-current`.
+- **Context:** TDD §3.3, §3.10 and §3.12 leave some shapes open. Full table: `docs/plan/P3a-REPORT.md` §3.
+- **Decision:**
+  - B-1: `Exchange`, `WrittenTurn`, `AgendaDraft`, `Report` and `ReportNarrative` live in `intvia/records.py`, because they need `events.TurnRecord` and `events.py` already imports `schemas.py`.
+  - B-2: `timing.default_agenda()`: both (≤ 4) → JD-only (≤ 4) → resume projects (≤ 2), padded to 6 with unused anchor topics; entry rung 1 for JD-only, else 2; budgets split evenly per section to match the level split exactly; anchor key on exact slug match only.
+  - B-3: hook "quote or paraphrase" = at least half of the hook's 3+ letter words appear in the line.
+  - B-4: praise words: great, excellent, perfect, awesome, fantastic, brilliant, impressive, well done, good job, nice answer, good answer.
+  - B-5: report numbers use scored exchanges plus no-answers; skipped never; an `active` topic at report time is closed by the EMA rule.
+  - B-6: question rows = kinds question/follow_up/bridge; rating rounded to 2 dp.
+  - B-7: narrative failure → "Narrative unavailable" justifications and empty word sections.
+  - B-8: ownership is dropped for JD-only topics in the report.
+  - B-9: real-provider tests use the existing `real` marker (the autonomous plan says `live`).
+  - B-10: audio bytes are base64 in model JSON; the API encodes `audio_mp3_b64` itself.
+- **Alternatives:** keep every model in `schemas.py` with forward references and late imports (circular-import risk); let the LLM fill report numbers (forbidden by FR-37).
+- **Source:** TDD §3.2, §3.3, §3.10, §3.12; build prompt §7.8, §8.
