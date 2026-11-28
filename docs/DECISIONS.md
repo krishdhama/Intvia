@@ -87,3 +87,17 @@ Each entry gives the date, phase, context, decision, alternatives and source.
   - B-10: audio bytes are base64 in model JSON; the API encodes `audio_mp3_b64` itself.
 - **Alternatives:** keep every model in `schemas.py` with forward references and late imports (circular-import risk); let the LLM fill report numbers (forbidden by FR-37).
 - **Source:** TDD §3.2, §3.3, §3.10, §3.12; build prompt §7.8, §8.
+
+## D-007: [ASSUMPTION] Providers, quota and current Cloudflare docs (P1)
+
+- **Date:** 2026-11-28
+- **Phase:** P1 (autonomous plan "P4"; built unattended, no API calls)
+- **Context:** Workers AI docs read on 2026-11-28 differ from the TDD in places (`docs/plan/P1-REPORT.md` §3, V-1 to V-10).
+- **Decision:**
+  - **Deprecation flagged, defaults kept:** Cloudflare marks `@cf/qwen/qwen3-30b-a3b-fp8` and `@cf/myshell-ai/melotts` deprecated as of 2026-11-20. The TDD defaults stay; the owner chooses replacements (env vars `LLM_MODEL`, `TTS_MODEL`).
+  - Qwen3 gets OpenAI-style `messages`; both output shapes (`choices` and `response`) are parsed; `response_format: json_schema` is sent and dropped on a non-quota error (Qwen3 is not on the JSON-mode list).
+  - Thinking off = Qwen's `/no_think` soft switch in the system prompt, plus stripping `<think>` blocks (no API flag is documented).
+  - Quota errors = any 429, or error text mentioning "neuron"/"quota".
+  - C-1 to C-7 in the P1 report: one `ask_structured` helper; fakes keyed by schema title; TTS seconds at 2.5 words/s; 1,024 max tokens; migrations in `engine/intvia/db/`; probe appends `D-XXX` only with `--record`; device-check clip wording.
+- **Alternatives:** switch models now (owner's call, needs a live check); a second HTTP mocking library (`respx`) instead of `httpx.MockTransport` (unneeded).
+- **Source:** https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/, https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/, https://developers.cloudflare.com/workers-ai/models/melotts/, https://developers.cloudflare.com/workers-ai/features/json-mode/, https://developers.cloudflare.com/workers-ai/get-started/rest-api/

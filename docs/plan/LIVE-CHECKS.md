@@ -13,3 +13,58 @@ Real-provider tests use the marker `real` (deselected by default). Postgres test
 Run the sections in order. Tick each box and paste results into `docs/DECISIONS.md` where a step says so.
 
 ---
+
+## L-1 Smoke test each model (P1) · ~10 neurons
+
+```powershell
+uv run python engine/scripts/smoke.py all
+```
+
+- [ ] Prints `llm OK`, `tts OK` (MP3 header: True) and `stt OK`. Exit code 0.
+- [ ] If `llm` fails with HTTP 400, Qwen3 may want `prompt` instead of `messages` (P1-REPORT V-2).
+- [ ] If either model answers "deprecated" or 404, pick a replacement (P1-REPORT, top) and set `LLM_MODEL` / `TTS_MODEL` in `.env`.
+
+## L-2 Real-provider tests (P1) · ~10 neurons
+
+```powershell
+uv run pytest -m real -v --no-cov
+```
+
+- [ ] `test_live_providers.py`: 3 passed (structured JSON, TTS → STT round trip, JSON-schema mode).
+
+## L-3 Whisper input format (P1, C7)
+
+Record ~10 s from the browser as `audio/webm;codecs=opus` (any recorder page, or `ffmpeg -i in.wav -c:a libopus answer.webm`), then:
+
+```powershell
+uv run python engine/scripts/smoke.py stt --audio answer.webm
+```
+
+- [ ] `accepted` → record "Whisper accepts webm/opus" in `docs/DECISIONS.md`.
+- [ ] `rejected` → try `answer.ogg` (Ogg/Opus), else 16 kHz WAV. If WAV: set `uploads.max_answer_bytes` to 6291456 in `policy.yaml` and note it (TDD §12).
+
+## L-4 Latency probe (P1, M0) · ~1,200 neurons for 10 runs
+
+```powershell
+uv run python engine/scripts/latency_probe.py --runs 10 --record
+```
+
+- [ ] Gives the new `D-XXX` entry in `docs/DECISIONS.md` its number.
+- [ ] If p50 turn > 6 s, write down the options (trim context, shorter outputs, smaller `write_turn` model, another provider).
+
+## L-5 Postgres tests (P1) · Neon `dev` branch only
+
+```powershell
+$env:TEST_DATABASE_URL = "<Neon dev branch pooled URL>"
+uv run pytest -m pg -v --no-cov
+```
+
+- [ ] `test_pg_smoke.py` and `test_pg_db.py` pass (migrations twice, quota store).
+
+## L-6 Pre-voice the fixed lines (P1) · a few neurons
+
+```powershell
+uv run python engine/scripts/gen_clips.py
+```
+
+- [ ] 15 MP3s in `engine/assets/clips/` and `frontend/public/clips/`. Listen to two of them, then commit both folders.
