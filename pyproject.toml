@@ -41,6 +41,12 @@ ignore = ["SIM300"]
 "engine/tests/test_policy_rows.py" = ["E501"]
 # Sample resumes and JDs are prose data.
 "samples/make_samples.py" = ["E501"]
+# SQL statements read best unbroken.
+"api/store.py" = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's parameter declarations are meant to be call defaults.
+extend-immutable-calls = ["fastapi.File", "fastapi.Form"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["intvia", "api"]

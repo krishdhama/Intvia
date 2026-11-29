@@ -1,0 +1,22 @@
+# Render blueprint for the API (TDD §12). Secrets are set in the dashboard (sync: false).
+services:
+  - type: web
+    name: intvia-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
+      - key: IP_HASH_SALT
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://intvia.pages.dev   # placeholder: set the real Pages domain
+      - key: LOG_LEVEL
+        value: INFO

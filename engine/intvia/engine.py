@@ -204,6 +204,13 @@ class InterviewEngine:
         self.graph.update_state(self._cfg(session_id), {"ended_early": True})
         return self.send(session_id, ControlEvent(action="end"))
 
+    def current_turn(self, session_id: str) -> Turn:
+        """The last emitted turn, read only (POST /start returns the greeting this way)."""
+        state, _ = self._state(session_id)
+        turn = self._turn(state)
+        remaining = timing.remaining_s(state.get("started_at"), self.clock(), self.cfg.interview)
+        return turn.model_copy(update={"remaining_s": remaining})
+
     def report(self, session_id: str) -> Report:
         state, _ = self._state(session_id)
         report = state.get("report")
