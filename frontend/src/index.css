@@ -1,1 +1,52 @@
 @import "tailwindcss";
+
+/* Design tokens read from docs/ui/design-system.png (master plan §3). Contrast pairs are
+   checked by src/styles/contrast.test.ts (WCAG AA). */
+@theme {
+  --color-brand: #1e4636; /* deep forest green: logo, headings, section pills */
+  --color-primary: #2447d6; /* action blue: primary buttons, links, selected radio */
+  --color-primary-soft: #f3f6ff; /* selected level card fill */
+  --color-page: #eef2ef; /* pale grey-green page background */
+  --color-surface: #ffffff; /* cards, header */
+  --color-line: #dde3df; /* 1 px borders */
+  --color-ink: #1b2420; /* body text */
+  --color-muted: #5b6660; /* helper text */
+  --color-success: #2e6f3e; /* mic, score bars; darkened from the PNG #5FAE6E to pass AA */
+  --color-success-soft: #e5f0e4; /* "Listening..." pill */
+  --color-danger: #b83232; /* End interview; darkened from the PNG #D64545 to pass AA */
+  --color-danger-soft: #fbeaea;
+  --color-warn-soft: #fdf4e3;
+  --color-warn: #8a5a00;
+
+  --font-serif:
+    "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --font-sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --radius-card: 12px;
+  --radius-control: 6px;
+}
+
+html {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  section {
+    break-inside: avoid;
+  }
+}
