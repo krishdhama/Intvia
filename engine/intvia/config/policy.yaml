@@ -73,6 +73,7 @@ lines:                           # fixed lines, pre-voiced
   greeting: "Hi, thanks for joining. We have about thirty minutes, and I'll ask about your background and some technical topics. To start, walk me through your background."
   closing: "That's all we have time for. Thank you for your time today. Your report will be ready in about a minute."
   fallback_lateral: "Can you tell me more about how you'd approach that?"
+  fallback_switch: "Let's move on to $topic. Can you walk me through how you've used it?"   # [ASSUMPTION] D-008: write_turn fallback for a switch with no anchor
 
 scoring:
   dimension_weights:

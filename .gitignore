@@ -24,3 +24,4 @@ samples/private/
 
 # TypeScript build info
 *.tsbuildinfo
+reports/

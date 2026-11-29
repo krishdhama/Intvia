@@ -1,0 +1,4 @@
+Senior Backend Engineer (SDE-2)
+Own event-driven services in Go with Kafka and Postgres on Kubernetes in AWS.
+You will design for concurrency and scale, lead incident reviews, tune Redis caching and
+mentor engineers. Experience: 2-5 years running production systems with on-call duty.

@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from intvia.config.models import InterviewCfg, LevelProfile, PolicyConfig
+from intvia.logic.agenda import fit_budgets
 from intvia.schemas import CandidateProfile, FitAnalysis, Source, Topic, TopicState
 
 Phase = Literal["warmup", "main", "wrap", "overrun", "over"]
@@ -146,29 +147,17 @@ def default_agenda(
             break
         add("jd", key, [], cap=MIN_TOPICS)  # padding may exceed the JD-only cap
     ordered = [(src, *item) for src in GROUP_CAPS for item in groups[src]]
-    main = cfg.interview.main_block_s
-    sections: list[Section] = ["concepts" if src == "jd" else "resume" for src, *_ in ordered]
-    budgets = [0] * len(ordered)
-    pairs: list[tuple[Section, Section]] = [("resume", "concepts"), ("concepts", "resume")]
-    for sec, other in pairs:
-        idxs = [i for i, s in enumerate(sections) if s == sec]
-        if not idxs:
-            continue
-        # A section with no topics gives its time to the other one.
-        share = level.split[sec] + (0 if other in sections else level.split[other])
-        each, extra = divmod(round(share * main), len(idxs))
-        for j, i in enumerate(idxs):
-            budgets[i] = each + (extra if j == 0 else 0)
     entry_other: Literal[1, 2] = 2 if level.max_rung >= 2 else 1
-    return [
+    topics = [
         Topic(
             name=name,
             source=src,
             priority=i + 1,
             entry_rung=1 if src == "jd" else entry_other,
-            budget_s=budgets[i],
+            budget_s=1,  # equal weights; fit_budgets sets the real values
             anchor_key=anchor,
             jd_skills=skills,
         )
         for i, (src, name, anchor, skills) in enumerate(ordered)
     ]
+    return fit_budgets(topics, level, cfg)

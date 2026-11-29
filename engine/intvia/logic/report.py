@@ -221,3 +221,20 @@ def build(
         body_language_omitted_reason=result.omitted_reason,
         transcript=transcript(history),
     )
+
+
+def with_narrative(rep: Report, narrative: ReportNarrative) -> Report:
+    """Add the LLM's words to a numbers-only report; numbers are left untouched."""
+    just = narrative.dimension_justifications
+    dims = [
+        d.model_copy(update={"justification": just.get(d.name, d.justification)})
+        for d in rep.dimensions
+    ]
+    return rep.model_copy(
+        update={
+            "dimensions": dims,
+            "strengths": narrative.strengths,
+            "improvements": narrative.improvements,
+            "study_plan": narrative.study_plan,
+        }
+    )

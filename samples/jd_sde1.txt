@@ -1,0 +1,4 @@
+Backend Software Engineer (SDE-1)
+Build and run REST APIs in Python on Postgres. Use Redis for caching and Docker for deploys.
+You will write tests, debug production issues with the team and design one API end to end.
+Experience: 0-2 years. Git and code review are part of the daily workflow.

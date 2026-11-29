@@ -131,6 +131,7 @@ class LinesCfg(_Strict):
     greeting: str
     closing: str
     fallback_lateral: str
+    fallback_switch: str  # `$topic` is replaced with the topic name
 
 
 class LabelsCfg(_Strict):
