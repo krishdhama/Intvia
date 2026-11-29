@@ -101,3 +101,21 @@ Each entry gives the date, phase, context, decision, alternatives and source.
   - C-1 to C-7 in the P1 report: one `ask_structured` helper; fakes keyed by schema title; TTS seconds at 2.5 words/s; 1,024 max tokens; migrations in `engine/intvia/db/`; probe appends `D-XXX` only with `--record`; device-check clip wording.
 - **Alternatives:** switch models now (owner's call, needs a live check); a second HTTP mocking library (`respx`) instead of `httpx.MockTransport` (unneeded).
 - **Source:** https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/, https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/, https://developers.cloudflare.com/workers-ai/models/melotts/, https://developers.cloudflare.com/workers-ai/features/json-mode/, https://developers.cloudflare.com/workers-ai/get-started/rest-api/
+
+## D-008: [ASSUMPTION] Graph and engine wiring (P3b)
+
+- **Date:** 2026-11-29
+- **Phase:** P3b (autonomous plan "P5"; built unattended)
+- **Context:** TDD §3.1–3.3 leave some engine mechanics open. Full table: `docs/plan/P3b-REPORT.md` §3 (E-1 to E-12).
+- **Decision:**
+  - E-1: `engine.start(..., session_id=...)`: the caller makes the UUID4 (required keyword).
+  - E-2: a `report_gate` interrupt after the closing turn lets `send` return at once; the report runs on the engine's executor.
+  - E-3/E-4: REPEAT re-emits the open question; nudges, repeats and mid-answer records never open a new exchange.
+  - E-5: topic time is added when an exchange closes, before the policy (so the topic cap sees it).
+  - E-6: new fixed line `lines.fallback_switch` in `policy.yaml` for a switch with no calibration anchor.
+  - E-7: `running_summary` is built in code, no extra LLM call. E-8: an empty transcript is `dont_know` with no LLM call. E-9: the policy's rung and the controller's difficulty override the LLM's.
+  - E-10: LangGraph checkpoint decoding uses an explicit allowlist of Intvia's models.
+  - E-11: `parse_inputs` provider failure → `provider_unavailable`; every other node uses its safe default.
+  - E-12: CLI reports go to `reports/` (git-ignored).
+- **Alternatives:** a generated id returned in a tuple (breaks the TDD's `Turn` return); running `generate_report` synchronously inside `send` (the closing line would wait up to 60 s).
+- **Source:** TDD §3.1–3.3, §3.10; LangGraph 1.2 checkpoint serde warning.

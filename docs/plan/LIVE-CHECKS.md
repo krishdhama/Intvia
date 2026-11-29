@@ -68,3 +68,25 @@ uv run python engine/scripts/gen_clips.py
 ```
 
 - [ ] 15 MP3s in `engine/assets/clips/` and `frontend/public/clips/`. Listen to two of them, then commit both folders.
+
+## L-7 A real text interview in the terminal (P3b) · ~1,500 neurons
+
+```powershell
+uv run python -m intvia.cli --resume samples/resume_sde1.pdf --jd samples/jd_sde1.txt --level sde1
+```
+
+Answer a few questions in your own words; try `/silence` three times, `/repeat`, `/skip`, `/end`.
+
+- [ ] Questions build on your words (the quoted hook), stay under 40 words, never praise or give hints.
+- [ ] `/silence` gives nudge 1, then the rephrase, then a bridge to a new topic.
+- [ ] The report JSON in `reports/` has narrative text (not "Narrative unavailable").
+- [ ] Repeat with `samples/jd_nurse.txt`: prints `Setup failed: unsupported_role`.
+
+## L-8 Engine on Postgres (P3b)
+
+```powershell
+$env:TEST_DATABASE_URL = "<Neon dev branch pooled URL>"
+uv run pytest -m pg -v --no-cov engine/tests/test_pg_engine.py
+```
+
+- [ ] Audio store and a `PostgresSaver` interview pass; `delete` removes the thread.
