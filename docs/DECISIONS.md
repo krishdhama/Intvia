@@ -41,3 +41,15 @@ Each entry gives the date, phase, context, decision, alternatives and source.
 - **Decision:** `.env.example` gets `TEST_DATABASE_URL=` under the comment `# Tests (Neon dev branch; never main)`. Added for convenience. It is read only by the test suite (root `conftest.py` and `pg` tests), never by app code.
 - **Alternatives:** Document it only in SETUP-ACCOUNTS and set it in the shell.
 - **Source:** User answer to P0 open question 1 (2026-11-26).
+
+## D-011: [ASSUMPTION] Frontend built from the design PNG without UI_PAGE_PROMPTS.md (P6)
+
+- **Date:** 2026-11-29
+- **Phase:** P6 (autonomous plan "P8"; built unattended, mock data)
+- **Context:** `UI_PAGE_PROMPTS.md` is not in the repo. The owner said to build from `docs/ui/design-system.png` (4 page mockups). D-005 to D-010 are on the engine branches.
+- **Decision:**
+  - PNG pages 01–04 follow the mockup; the other pages use its style with `SITEMAP.md` content. Where the PNG and the docs differ, the docs win (`docs/plan/P6-REPORT.md` §3).
+  - U-1: a 40-line router instead of React Router (no new dependency). U-2: system font stacks headed by Source Serif 4 / Inter. U-3: API types hand-written from TDD §5 until `docs/openapi.json` is merged.
+  - Colour tokens `success` and `danger` are darkened from the PNG for text (AA), checked by a vitest contrast test.
+- **Alternatives:** stop until `UI_PAGE_PROMPTS.md` exists (master plan risk 11); add React Router and @fontsource packages (declined by the owner this session).
+- **Source:** `docs/ui/design-system.png`; SITEMAP §2–§3; TDD §6; master plan §3.
