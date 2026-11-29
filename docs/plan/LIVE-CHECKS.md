@@ -90,3 +90,26 @@ uv run pytest -m pg -v --no-cov engine/tests/test_pg_engine.py
 ```
 
 - [ ] Audio store and a `PostgresSaver` interview pass; `delete` removes the thread.
+
+## L-11 Tier 2 simulator: one real-LLM mini run (P4) · ~800 neurons
+
+Not built yet: tier 2 needs an LLM-played candidate (master plan §7 Q3). Build it in M2 by giving `simulator.personas.Candidate` an LLM mode that answers from a persona prompt, and running `simulate()` with `build(Settings(), cfg)` providers for the interviewer.
+
+- [ ] 1 persona × 1 level × a 10-minute interview completes on Workers AI.
+- [ ] Record neurons used (from `quota_events`) in `docs/DECISIONS.md`.
+
+## L-12 Tier 3 full sign-off + LLM level judge (P4) · ~30k neurons, spread over days
+
+- [ ] 6 personas × 3 levels on real providers; every check in `P4-REPORT.md` §1 green, **including** the success rate 50–75% (`metrics.success_p`), which is not gated offline.
+- [ ] Decide G-1 (nervous DEEPEN) and G-2 (silent ends at 12 min) from `P4-REPORT.md` §3 with these real numbers; log any `policy.yaml` change as a D-number.
+- [ ] LLM level judge: an LLM rates a sample of each run's questions as appropriate for the level; need ≥ 80%. (The judge prompt is not written yet; add `engine/simulator/level_judge.py` with a `prompts/`-style file when starting M2.)
+
+## L-13 Golden-set evaluator (P4) · ~500 neurons
+
+First review the expected ratings in `samples/golden/*.yaml` (status: owner to review), then:
+
+```powershell
+uv run pytest -m real engine/tests/test_golden.py -v --no-cov
+```
+
+- [ ] All 18 within ±1 on every dimension. For a miss, decide whether the rubric anchor in `levels.yaml`, the prompt, or the expected rating is wrong.
