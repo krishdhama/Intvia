@@ -54,5 +54,6 @@ def run_cleanup(svc: Services) -> dict[str, int]:
     for session_id in old:
         svc.store.delete(session_id)
     svc.store.drop_ip_days_before(now.date())
+    svc.quota.prune(now.date() - timedelta(days=7))
     log.info("cleanup", extra={"sessions_expired": expired, "reports_deleted": len(old)})
     return {"sessions_expired": expired, "reports_deleted": len(old)}

@@ -42,3 +42,12 @@ def test_postgres_quota_store(pg_conn: Conn, policy: PolicyConfig) -> None:
     assert kinds == [("llm", 3850.0), ("stt", 60.0)]
     QuotaMeter(store, policy.quota, sid)(Usage("tts", "speak", audio_s=60))
     assert store.session_used(sid) == pytest.approx(26.85375 + 18.63)
+
+
+def test_postgres_quota_prune(pg_conn: Conn) -> None:
+    store = PostgresQuotaStore(pg_conn)
+    store.add(date(2026, 11, 1), None, Usage("stt", "send", audio_s=60), 46.63)
+    store.add(date(2026, 11, 20), None, Usage("stt", "send", audio_s=60), 46.63)
+    store.prune(date(2026, 11, 13))
+    assert store.used(date(2026, 11, 1)) == 0 and store.used(date(2026, 11, 20)) > 0
+    assert pg_conn.execute("SELECT count(*) FROM quota_events").fetchone() == (1,)

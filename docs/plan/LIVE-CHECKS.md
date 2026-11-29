@@ -90,3 +90,30 @@ uv run pytest -m pg -v --no-cov engine/tests/test_pg_engine.py
 ```
 
 - [ ] Audio store and a `PostgresSaver` interview pass; `delete` removes the thread.
+
+## L-9 Build and run the API image (P5) · needs Docker Desktop
+
+```powershell
+docker build -f api/Dockerfile -t intvia-api .
+docker run --rm -p 10000:10000 -e LLM_PROVIDER=fake -e STT_PROVIDER=fake -e TTS_PROVIDER=fake intvia-api
+curl.exe http://localhost:10000/api/health
+```
+
+- [ ] The image builds; `/api/health` returns `{"status":"ok","quota_remaining":10000}`.
+
+## L-10 API against Neon and Workers AI (P5) · ~1,500 neurons
+
+```powershell
+uv run uvicorn api.main:app --port 10000
+```
+
+In another window, create a session with a sample (replace the path if needed):
+
+```powershell
+curl.exe -F "resume=@samples/resume_sde1.pdf" -F "job_description=<samples/jd_sde1.txt" -F "level=sde1" http://localhost:10000/api/sessions
+curl.exe http://localhost:10000/api/sessions/<id>
+```
+
+- [ ] Status goes `preparing` → `ready` within ~20 s (NFR-04).
+- [ ] `POST /api/sessions/<id>/start` returns the greeting; `quota_events` rows appear in Neon.
+- [ ] After deploying to Render (M6): log the `X-Forwarded-For` header shape once in staging and confirm the client IP is the first hop (TDD §12 [ASSUMPTION]); remove that log line afterwards.

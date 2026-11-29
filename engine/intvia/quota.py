@@ -50,6 +50,7 @@ class QuotaStore(Protocol):
     def add(self, day: date, session_id: str | None, u: Usage, cost: float) -> None: ...
     def used(self, day: date) -> float: ...
     def session_used(self, session_id: str) -> float: ...
+    def prune(self, before: date) -> None: ...
 
 
 class InMemoryQuotaStore:
@@ -69,6 +70,11 @@ class InMemoryQuotaStore:
 
     def session_used(self, session_id: str) -> float:
         return self.sessions.get(session_id, 0.0)
+
+    def prune(self, before: date) -> None:
+        """Drop daily totals and events older than `before` (TDD §7 cleanup: 7 days)."""
+        self.daily = {d: v for d, v in self.daily.items() if d >= before}
+        self.events = [e for e in self.events if e[0] >= before]
 
 
 class PostgresQuotaStore:
@@ -105,6 +111,11 @@ class PostgresQuotaStore:
         row = self.conn.execute("SELECT neurons_used FROM sessions WHERE id = %s", (session_id,))
         found = row.fetchone()
         return float(found[0]) if found else 0.0  # type: ignore[arg-type]
+
+    def prune(self, before: date) -> None:
+        with self.conn.transaction():
+            self.conn.execute("DELETE FROM quota_daily WHERE day < %s", (before,))
+            self.conn.execute("DELETE FROM quota_events WHERE day < %s", (before,))
 
 
 class QuotaMeter:

@@ -84,3 +84,12 @@ def test_migration_files_are_idempotent_ddl() -> None:
     assert len(creates) == 7 and all("IF NOT EXISTS" in ln for ln in creates)
     for table in ("sessions", "reports", "turn_audio", "quota_daily", "quota_events", "ip_daily"):
         assert f"CREATE TABLE IF NOT EXISTS {table} (" in sql
+
+
+def test_prune_keeps_the_last_seven_days(policy: PolicyConfig) -> None:
+    store = InMemoryQuotaStore()
+    for day in (date(2026, 11, 1), date(2026, 11, 20)):
+        store.add(day, "s", Usage("stt", "send", audio_s=60), 46.63)
+    store.prune(date(2026, 11, 13))
+    assert store.used(date(2026, 11, 1)) == 0 and store.used(date(2026, 11, 20)) > 0
+    assert [e[0] for e in store.events] == [date(2026, 11, 20)]

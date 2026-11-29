@@ -119,3 +119,20 @@ Each entry gives the date, phase, context, decision, alternatives and source.
   - E-12: CLI reports go to `reports/` (git-ignored).
 - **Alternatives:** a generated id returned in a tuple (breaks the TDD's `Turn` return); running `generate_report` synchronously inside `send` (the closing line would wait up to 60 s).
 - **Source:** TDD §3.1–3.3, §3.10; LangGraph 1.2 checkpoint serde warning.
+
+## D-009: [ASSUMPTION] HTTP API details (P5)
+
+- **Date:** 2026-11-29
+- **Phase:** P5 (autonomous plan "P6"; built unattended)
+- **Context:** TDD §5, §7, §8 leave some API mechanics open. Full table: `docs/plan/P5-REPORT.md` §3 (F-1 to F-10).
+- **Decision:**
+  - F-1: quota usage is attributed to a session through a `ContextVar` set around every engine call.
+  - F-2: with no `IP_HASH_SALT`, a random per-process salt is used.
+  - F-3: `GET /report` adds `created_at` and `expires_at` to the `Report`.
+  - F-4: `POST /sessions` checks fields, then size, then magic bytes, then per-IP limits, then quota.
+  - F-5: framework validation errors map to `invalid_event` so every error uses the envelope. F-6: multipart `rung`/`seconds` are converted to numbers.
+  - F-7: the Docker build context is the repo root (`render.yaml dockerContext: .`), since the image needs `engine/` as well as `api/`.
+  - F-8: quota counters older than 7 days are pruned by the cleanup job.
+  - F-9: one shared autocommit Postgres connection (shortcut; pool later). F-10: CORS from `ALLOWED_ORIGINS`, default localhost + a Pages placeholder.
+- **Alternatives:** per-session provider instances for metering (more objects per request); Render root directory `api/` (the image could not see the engine).
+- **Source:** TDD §5, §7, §8, §9, §12; master plan §6.3.
