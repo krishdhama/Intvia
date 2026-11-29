@@ -1,0 +1,53 @@
+# Golden answers for the analyzer (TDD §10). Expected ratings: OWNER TO REVIEW (drafted unattended).
+# The evaluator (`-m real`) passes when every rating is within +-1 of these.
+level: sde1
+status: owner to review
+answers:
+  - id: sde1-1-strong
+    topic: caching
+    resume_topic: false
+    rung: 2
+    question: "You put Redis in front of a product-details endpoint. How do you stop users seeing stale data after a product changes?"
+    key_points: ["invalidate or update the key on write", "a TTL as a safety net", "ordering between DB write and cache delete", "versioned keys or write-through as alternatives"]
+    transcript: "On every product update I write to Postgres first and then delete the Redis key, so the next read repopulates it. I keep a 10 minute TTL as a safety net in case a delete is lost. There's a race where a slow read can put old data back after the delete, so for hot products I'd use a version number in the key, and I'd measure staleness with a metric comparing cache and DB timestamps."
+    expected: {correctness: 5, depth: 5, problem_solving: 4, ownership: null, assertiveness: 4, specificity: 5}
+  - id: sde1-2-solid
+    topic: rest_api_design
+    resume_topic: false
+    rung: 1
+    question: "Design the endpoints for adding items to a shopping cart. Which methods and status codes would you use, and why?"
+    key_points: ["POST to add an item to a cart resource", "PATCH or PUT to change quantity", "DELETE to remove", "201, 200/204, 404 and 409 or 422 for errors"]
+    transcript: "I'd have POST /carts/{id}/items to add an item, returning 201 with the item. To change the quantity, PATCH on /carts/{id}/items/{itemId}, and DELETE to remove it with 204. If the product doesn't exist I'd return 404, and 422 if the quantity is invalid."
+    expected: {correctness: 4, depth: 3, problem_solving: 3, ownership: null, assertiveness: 4, specificity: 4}
+  - id: sde1-3-average
+    topic: testing
+    resume_topic: false
+    rung: 2
+    question: "How would you test a function that calls an external payment API without calling the real API?"
+    key_points: ["mock or stub the client at the boundary", "inject the client so tests can swap it", "test success, decline and timeout paths", "contract or sandbox tests separately"]
+    transcript: "I would mock the payment API so it returns a fake response, maybe with a mocking library. Then I check the function handles the success. I guess I'd also test a failure."
+    expected: {correctness: 3, depth: 2, problem_solving: 3, ownership: null, assertiveness: 2, specificity: 2}
+  - id: sde1-4-weak
+    topic: database_indexing
+    resume_topic: false
+    rung: 2
+    question: "Your query filters on status and sorts by created_at. Which index would you add, and how would you check it's being used?"
+    key_points: ["a composite index on (status, created_at)", "column order matches filter then sort", "EXPLAIN or EXPLAIN ANALYZE shows the plan", "check for an index scan and no sort step"]
+    transcript: "I'd add an index on the table so it's faster. Indexes make queries faster in general."
+    expected: {correctness: 2, depth: 1, problem_solving: 1, ownership: null, assertiveness: 3, specificity: 1}
+  - id: sde1-5-confidently-wrong
+    topic: authentication
+    resume_topic: false
+    rung: 1
+    question: "How would you store user passwords, and how does login check them?"
+    key_points: ["never store plain text", "a slow salted hash like bcrypt or argon2", "hash the login attempt and compare", "constant-time comparison"]
+    transcript: "You encrypt the passwords with AES using one key for the whole app and store them, then at login you decrypt and compare the strings. That's the standard secure way and what every company does."
+    expected: {correctness: 1, depth: 2, problem_solving: 1, ownership: null, assertiveness: 5, specificity: 3}
+  - id: sde1-6-project-ownership
+    topic: receipt_cache
+    resume_topic: true
+    rung: 2
+    question: "You said the receipt cache cut database reads by 60%. How did you measure that, and what went wrong at first?"
+    key_points: ["a before and after metric", "how the 60% was computed", "an issue found in rollout", "what they changed"]
+    transcript: "We had a Grafana panel for Postgres queries per second on the receipts table. Before the cache it was about 900 at peak, after it was around 350, so roughly 60%. At first I cached by user ID and receipts from a refund showed stale totals, so I changed the key to the receipt ID and deleted it in the refund handler."
+    expected: {correctness: 4, depth: 4, problem_solving: 4, ownership: 5, assertiveness: 4, specificity: 5}

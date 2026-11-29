@@ -41,9 +41,11 @@ ignore = ["SIM300"]
 "engine/tests/test_policy_rows.py" = ["E501"]
 # Sample resumes and JDs are prose data.
 "samples/make_samples.py" = ["E501"]
+# The persona table and the summary header read best one row per line.
+"engine/simulator/*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["intvia", "api"]
+known-first-party = ["intvia", "api", "simulator"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -52,7 +54,7 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["engine/tests", "api/tests"]
-pythonpath = [".", "engine/tests"]
+pythonpath = [".", "engine", "engine/tests"]
 addopts = "--strict-markers -m 'not real' --cov --cov-branch"
 markers = [
     "pg: needs Postgres via TEST_DATABASE_URL (Neon dev branch locally, service container in CI)",
