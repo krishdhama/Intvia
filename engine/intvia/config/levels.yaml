@@ -1,0 +1,110 @@
+version: 1
+
+rungs:
+  1: "Recall: what it is"
+  2: "Mechanism: how and why it works"
+  3: "Trade-offs and edge cases: when it breaks or what it costs"
+  4: "Failure and scale: diagnosing and designing under real load"
+
+levels:
+  intern:
+    label: "Intern"
+    description: "Students with no full-time experience: CS fundamentals and your projects."   # [ASSUMPTION] wording
+    typical: "Student, 0 yrs"
+    band: [1, 3]
+    max_rung: 3
+    split: {resume: 0.40, concepts: 0.60}
+    focus: "CS fundamentals (DSA concepts, OOP, DBMS, OS, networks), academic and personal projects"
+    rubric:   # anchors for 1 / 3 / 5
+      correctness: {1: "Mostly wrong or confused basics", 3: "Core idea right with small errors", 5: "Accurate definitions and reasoning throughout"}
+      depth: {1: "Names the term only", 3: "Explains how it works at a textbook level", 5: "Explains how and why, with one trade-off or edge case"}
+      problem_solving: {1: "No attempt to reason when unsure", 3: "Reasons step by step with prompting", 5: "Structures the approach unprompted and checks it"}
+      ownership: {1: "Cannot explain own project", 3: "Explains what was built and their part", 5: "Explains own decisions and what they would change"}
+  sde1:
+    label: "SDE-1"
+    description: "0–2 years: fundamentals applied to your stack, debugging, testing, API and schema design."   # [ASSUMPTION] wording
+    typical: "0–2 yrs"
+    band: [2, 4]
+    max_rung: 3
+    split: {resume: 0.50, concepts: 0.50}
+    focus: "Fundamentals applied to their stack, debugging, testing, designing one API or schema"
+    rubric:
+      correctness: {1: "Wrong on fundamentals of their own stack", 3: "Right, with gaps in practical detail", 5: "Right and practically precise (commands, configs, failure modes)"}
+      depth: {1: "Definitions only", 3: "Explains mechanism and one practical trade-off", 5: "Trade-offs, edge cases and how to verify in practice"}
+      problem_solving: {1: "Guesses without a method", 3: "Has a debugging approach but skips steps", 5: "Hypothesise, measure, fix, verify, unprompted"}
+      ownership: {1: "Vague about own contributions", 3: "Clear on own tasks, thin on decisions", 5: "Owns decisions with reasons, numbers and lessons"}
+  sde2:
+    label: "SDE-2"
+    description: "2–5 years: ownership, trade-offs, scaling, production incidents and component design."   # [ASSUMPTION] wording
+    typical: "2–5 yrs"
+    band: [3, 5]
+    max_rung: 4
+    split: {resume: 0.60, concepts: 0.40}
+    focus: "Ownership, trade-offs, scaling, production incidents, component design inside the discussion"
+    rubric:
+      correctness: {1: "Errors a production engineer should not make", 3: "Correct but misses production realities", 5: "Correct including failure modes and operational detail"}
+      depth: {1: "Mechanism only, no trade-offs", 3: "Trade-offs named but not weighed", 5: "Weighs trade-offs under scale and failure with evidence"}
+      problem_solving: {1: "No structured diagnosis", 3: "Structured but narrow; misses alternatives", 5: "Systematic diagnosis, alternatives, risk and rollback"}
+      ownership: {1: "Describes team work, not own", 3: "Owns delivery, thin on impact", 5: "Owns design, incidents and impact with metrics"}
+
+anchors:   # one example question per level; injected into write_turn for the current topic
+  database_indexing:
+    intern: "What is a database index, and why does it make lookups faster?"
+    sde1: "Your query filters on status and sorts by created_at. Which index would you add, and how would you check it's being used?"
+    sde2: "After the table grew 10×, a dashboard query went from 50 ms to 4 s. Walk me through finding the cause and fixing it without downtime."
+  caching:
+    intern: "What is a cache, and why does reading from it make an application faster?"
+    sde1: "You put Redis in front of a product-details endpoint. How do you stop users seeing stale data after a product changes?"
+    sde2: "After a deploy flushed the cache, the database fell over under the load. How would you prevent a cache stampede like that?"
+  rest_api_design:
+    intern: "What is a REST API, and what do the GET and POST methods mean?"
+    sde1: "Design the endpoints for adding items to a shopping cart. Which methods and status codes would you use, and why?"
+    sde2: "A mobile client retries payment requests on timeouts, and some customers are charged twice. How would you change the API to stop that?"
+  concurrency:
+    intern: "What is a race condition? Give a simple example."
+    sde1: "Two requests decrement the same stock counter at once and stock goes negative. How would you fix it?"
+    sde2: "A worker pool deadlocks a few times a week under peak load. How would you find the cause in production and stop it recurring?"
+  oop:
+    intern: "What is the difference between a class and an object, and what does inheritance give you?"
+    sde1: "When would you choose composition over inheritance? Give an example from code you've written."
+    sde2: "A base class shared by twelve services has become hard to change. How would you refactor it without breaking them?"
+  hashing:
+    intern: "How does a hash map find a value by its key, and what is a collision?"
+    sde1: "Your hash map lookups slowed down as the data grew. What could cause that, and how would you check?"
+    sde2: "You need to spread keys across cache nodes so adding a node moves as few keys as possible. How would you do it, and what does it cost?"
+  sql_joins:
+    intern: "What is the difference between an inner join and a left join?"
+    sde1: "A report joining orders to customers shows duplicate rows. How would you find out why and fix the query?"
+    sde2: "A join between two large tables is slow and the plan shows a nested loop. How would you investigate and fix it?"
+  os_processes_threads:
+    intern: "What is the difference between a process and a thread?"
+    sde1: "Your Python service is slow on CPU-heavy work even with many threads. Why might that be, and what would you change?"
+    sde2: "A service's memory grows until the container is killed every few days. How would you find and fix the leak?"
+  networking:
+    intern: "What happens, step by step, when you type a URL into a browser and press Enter?"
+    sde1: "Calls to another internal service sometimes time out. How would you tell whether it's DNS, the network or the service?"
+    sde2: "After moving to a new region, p99 latency between two services tripled. How would you diagnose it and what would you change?"
+  testing:
+    intern: "What is a unit test, and why would you write one?"
+    sde1: "How would you test a function that calls an external payment API without calling the real API?"
+    sde2: "Your integration suite takes 40 minutes and fails randomly. How would you make it fast and reliable?"
+  git:
+    intern: "What is the difference between git merge and git rebase?"
+    sde1: "You pushed a commit containing a secret to a shared branch. What do you do next?"
+    sde2: "Long-lived feature branches keep breaking main. What branching and release process would you propose, and why?"
+  message_queues:
+    intern: "What is a message queue, and why would two programs talk through one instead of calling each other?"
+    sde1: "A consumer crashes halfway through a message. How do you make sure it's neither lost nor processed twice?"
+    sde2: "Your queue backlog grows by a million messages during a sale. How would you find the bottleneck and keep ordering where it matters?"
+  authentication:
+    intern: "What is the difference between authentication and authorization?"
+    sde1: "How would you store user passwords, and how does login check them?"
+    sde2: "You use JWTs and must log a compromised user out everywhere immediately. How would you do it, and what does it cost?"
+  react_state:
+    intern: "What is state in a React component, and how is it different from props?"
+    sde1: "A list component re-renders on every keystroke in an unrelated input. How would you find out why and fix it?"
+    sde2: "Several pages share server data that goes stale and shows inconsistent screens. How would you design state management for it?"
+  cloud_basics:
+    intern: "What does it mean to deploy an app to the cloud, and what is a virtual machine?"
+    sde1: "Your app runs on one server and goes down during every deploy. How would you deploy without downtime?"
+    sde2: "Traffic doubles every evening and the cloud bill has tripled. How would you scale with demand and cut cost?"

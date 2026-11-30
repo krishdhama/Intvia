@@ -1,0 +1,5 @@
+
+Software Engineering Intern
+We are looking for a software engineering intern to join our platform team for six months.
+You will write Python services, query SQL databases, use Git every day and learn testing.
+Fundamentals matter: OOP, hashing, networking basics and clear communication.
