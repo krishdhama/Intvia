@@ -5,6 +5,7 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 
+from intvia.config.loader import Settings
 from intvia.db import migrate
 
 
@@ -15,6 +16,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "pg" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def _ignore_dotenv(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's real .env must not leak keys into offline tests (they would hit Cloudflare)."""
+    if "real" not in request.keywords:
+        monkeypatch.setitem(Settings.model_config, "env_file", None)
 
 
 @pytest.fixture
