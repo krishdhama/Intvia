@@ -130,7 +130,7 @@ def test_build_workers_ai_needs_credentials(policy: PolicyConfig) -> None:
         build(_settings(cf_account_id=None, cf_api_token=None), policy)
     p = build(_settings(cf_account_id="a", cf_api_token="t"), policy)
     assert isinstance(p.llm, WorkersAILLM) and isinstance(p.stt, WorkersAISTT)
-    assert isinstance(p.tts, WorkersAITTS) and p.llm.model == "@cf/qwen/qwen3-30b-a3b-fp8"
+    assert isinstance(p.tts, WorkersAITTS) and p.llm.model == "@cf/google/gemma-4-26b-a4b-it"
 
 
 def test_build_mixed_and_unknown(policy: PolicyConfig) -> None:

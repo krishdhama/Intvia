@@ -31,9 +31,9 @@ class Settings(BaseSettings):
     llm_provider: str = "workers_ai"
     stt_provider: str = "workers_ai"
     tts_provider: str = "workers_ai"
-    llm_model: str = "@cf/qwen/qwen3-30b-a3b-fp8"
+    llm_model: str = "@cf/google/gemma-4-26b-a4b-it"
     stt_model: str = "@cf/openai/whisper-large-v3-turbo"
-    tts_model: str = "@cf/myshell-ai/melotts"
+    tts_model: str = "@cf/deepgram/aura-2-en"
     port: int = 10000
     allowed_origins: str = "http://localhost:5173"
     ip_hash_salt: str | None = None

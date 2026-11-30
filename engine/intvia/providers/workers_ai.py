@@ -3,12 +3,12 @@
 [VERIFY-LIVE] facts are listed with sources in docs/plan/P1-REPORT.md §3:
 - POST https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}, Bearer token;
   envelope {result, success, errors, messages}.
-- Qwen3: OpenAI-style `messages` in, `choices[0].message.content` + `usage` out; also accepts
-  the older `{response}` shape. JSON mode via `response_format`; thinking is turned off with
-  Qwen's `/no_think` soft switch (no documented API flag).
+- LLM (Gemma 4, D-012): OpenAI-style `messages` in, `choices[0].message.content` + `usage` out;
+  also accepts the older `{response}` shape. JSON mode via `response_format`; thinking is turned
+  off with `chat_template_kwargs.enable_thinking = false` (measured 2026-11-30: p50 7.9 s -> 1.1 s).
 - Whisper: base64 `audio`, `language`, `initial_prompt`; `text` and
   `transcription_info.duration` out.
-- MeloTTS: `prompt`, `lang`; base64 `audio` in JSON, or raw audio/mpeg.
+- Aura-2 (D-012): `text` in; raw audio/mpeg out (base64 `audio` in JSON also accepted).
 """
 
 import base64
@@ -26,7 +26,6 @@ from intvia.providers.stt import Transcript
 
 API = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
 MAX_TOKENS = 1024
-NO_THINK = " /no_think"
 BYTES_PER_AUDIO_S = 4000  # duration fallback: 32 kbps Opus (TDD §6.2)
 
 
@@ -104,13 +103,13 @@ class WorkersAILLM:
         node: str,
     ) -> LLMReply:
         msgs: list[Message] = [Message(role=m["role"], content=m["content"]) for m in messages]
-        if not self.thinking and msgs and msgs[0]["role"] == "system":
-            msgs[0]["content"] += NO_THINK
         payload: dict[str, Any] = {
             "messages": msgs,
             "temperature": temperature,
             "max_tokens": MAX_TOKENS,
         }
+        if not self.thinking:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         if json_schema is not None:
             payload["response_format"] = {"type": "json_schema", "json_schema": json_schema}
         try:
@@ -174,14 +173,14 @@ class WorkersAITTS:
         self.on_usage = on_usage
 
     def synthesize(self, text: str, *, node: str) -> bytes:
-        resp = self.client.run(self.model, {"prompt": text, "lang": "en"})
+        resp = self.client.run(self.model, {"text": text})
         if resp.headers.get("content-type", "").startswith("audio/"):
             mp3 = resp.content
         else:
             result = self.client.result(resp)
             audio = result.get("audio") if isinstance(result, dict) else None
             if not isinstance(audio, str):
-                raise ProviderError("MeloTTS result has no audio")
+                raise ProviderError("TTS result has no audio")
             mp3 = base64.b64decode(audio)
         self.on_usage(Usage("tts", node, audio_s=speech_seconds(text)))
         return mp3

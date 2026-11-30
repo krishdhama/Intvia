@@ -46,7 +46,7 @@ def _client(policy: PolicyConfig, rec: Recorder, sleeps: list[float]) -> Workers
 def _llm(policy: PolicyConfig, rec: Recorder, usage: list[Usage] | None = None) -> WorkersAILLM:
     sink = (usage if usage is not None else []).append
     return WorkersAILLM(
-        _client(policy, rec, []), "@cf/qwen/qwen3-30b-a3b-fp8", thinking=False, on_usage=sink
+        _client(policy, rec, []), "@cf/google/gemma-4-26b-a4b-it", thinking=False, on_usage=sink
     )
 
 
@@ -66,12 +66,12 @@ def test_llm_openai_shape_with_usage(policy: PolicyConfig) -> None:
     assert (reply.text, reply.in_tokens, reply.out_tokens) == ('{"a": 1}', 120, 30)
     req = rec.requests[0]
     assert str(req.url) == (
-        "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/@cf/qwen/qwen3-30b-a3b-fp8"
+        "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/@cf/google/gemma-4-26b-a4b-it"
     )
     assert req.headers["authorization"] == "Bearer tok"
     body = rec.body()
-    assert body["messages"][0]["content"] == "sys /no_think"  # thinking off
-    assert MSGS[0]["content"] == "sys"  # caller's messages untouched
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}  # thinking off
+    assert body["messages"][0]["content"] == "sys"  # prompt untouched
     assert body["response_format"] == {"type": "json_schema", "json_schema": {"title": "X"}}
     assert (body["temperature"], body["max_tokens"]) == (0.0, 1024)
     assert usage == [Usage("llm", "analyze_answer", 120, 30)]
@@ -106,7 +106,7 @@ def test_llm_thinking_on_leaves_prompt(policy: PolicyConfig) -> None:
     rec = Recorder(ok({"response": "x"}))
     llm = WorkersAILLM(_client(policy, rec, []), "m", thinking=True)
     llm.chat(MSGS, temperature=0, json_schema=None, node="n")
-    assert rec.body()["messages"][0]["content"] == "sys"
+    assert "chat_template_kwargs" not in rec.body()
 
 
 def test_json_mode_failure_retries_without_response_format(policy: PolicyConfig) -> None:
@@ -208,14 +208,14 @@ def test_tts_json_and_binary_shapes(policy: PolicyConfig) -> None:
         httpx.Response(200, content=mp3, headers={"content-type": "audio/mpeg"}),
     )
     usage: list[Usage] = []
-    tts = WorkersAITTS(_client(policy, rec, []), "melotts", on_usage=usage.append)
+    tts = WorkersAITTS(_client(policy, rec, []), "aura", on_usage=usage.append)
     assert tts.synthesize("one two three four five", node="speak") == mp3
     assert tts.synthesize("x", node="speak") == mp3
-    assert rec.body(0) == {"prompt": "one two three four five", "lang": "en"}
+    assert rec.body(0) == {"text": "one two three four five"}
     assert usage[0] == Usage("tts", "speak", audio_s=2.0)  # 5 words at 2.5 words/s
 
 
 def test_tts_without_audio_fails(policy: PolicyConfig) -> None:
-    tts = WorkersAITTS(_client(policy, Recorder(ok({"other": 1})), []), "melotts")
+    tts = WorkersAITTS(_client(policy, Recorder(ok({"other": 1})), []), "aura")
     with pytest.raises(ProviderError, match="no audio"):
         tts.synthesize("hi", node="n")

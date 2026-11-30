@@ -136,3 +136,14 @@ Each entry gives the date, phase, context, decision, alternatives and source.
   - F-9: one shared autocommit Postgres connection (shortcut; pool later). F-10: CORS from `ALLOWED_ORIGINS`, default localhost + a Pages placeholder.
 - **Alternatives:** per-session provider instances for metering (more objects per request); Render root directory `api/` (the image could not see the engine).
 - **Source:** TDD §5, §7, §8, §9, §12; master plan §6.3.
+
+## D-012: Replace retired Cloudflare models; turn thinking off with `enable_thinking` (2026-11-30)
+
+- **Context:** live check L-1 returned HTTP 410 for `@cf/qwen/qwen3-30b-a3b-fp8` and `@cf/myshell-ai/melotts` (retired, as D-007 warned). Whisper large-v3-turbo still works.
+- **Decision:**
+  - LLM default → `@cf/google/gemma-4-26b-a4b-it` (mixture-of-experts, ~4B active). TTS default → `@cf/deepgram/aura-2-en` (request body `{text}`, returns audio/mpeg).
+  - Thinking off via `chat_template_kwargs: {enable_thinking: false}`; the Qwen `/no_think` suffix is removed. `reasoning_effort` and `reasoning.effort` had no effect.
+  - Root `conftest.py` makes non-`real` tests ignore `.env`: with a filled `.env`, the "no keys" script tests had run the real smoke, latency probe and clip scripts and spent the daily quota.
+- **Measured (8 paired calls, short prompt):** thinking on p50 7.93 s, 336 output tokens; off p50 1.11 s, 14 output tokens. Smoke after the switch: llm 1.84 s, tts 3.78 s, stt 1.02 s.
+- **Open:** full turn at real prompt size took 42.0 s and 30.2 s (2 runs, 3rd timed out in STT) against NFR-01's 6 s; per-stage breakdown pending (quota ran out). `policy.yaml` neuron rates are still the Qwen/MeloTTS ones: re-measure.
+- **Source:** Cloudflare `ai/models/search` for this account, 2026-11-30.
