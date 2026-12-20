@@ -5,6 +5,11 @@
 import type { Level } from "../api/types";
 
 const KEY = "intvia.setup";
+let consent = false;
+export const acceptSetup = () => {
+  consent = true;
+};
+export const setupAccepted = () => consent;
 let resume: File | null = null;
 
 export interface SetupData {
@@ -27,6 +32,7 @@ export function loadSetup(): SetupData {
 }
 
 export function saveSetup(data: SetupData, file: File | null): void {
+  consent = false;
   sessionStorage.setItem(KEY, JSON.stringify(data));
   resume = file;
 }

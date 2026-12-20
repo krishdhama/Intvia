@@ -4,7 +4,7 @@ import { DevStateSwitcher, useDevState } from "../components/DevStateSwitcher";
 import { Heading, Page, Stepper } from "../components/layout";
 import { Button, Notice } from "../components/ui";
 import { Link, navigate } from "../lib/router";
-import { hasSetup } from "../setup/store";
+import { acceptSetup, hasSetup } from "../setup/store";
 
 const STATES = ["ready", "no_setup"] as const;
 
@@ -69,7 +69,13 @@ export default function Consent() {
                 <Button variant="secondary" onClick={() => navigate("/setup")}>
                   Back
                 </Button>
-                <Button disabled={!agreed} onClick={() => navigate("/check")}>
+                <Button
+                  disabled={!agreed}
+                  onClick={() => {
+                    acceptSetup();
+                    navigate("/check");
+                  }}
+                >
                   Continue
                 </Button>
               </div>

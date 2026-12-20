@@ -1,10 +1,13 @@
 /** `/check` Device check (FR-02, FR-06, FR-35, FR-46-FR-48; C4). Mock devices only today:
  * real getUserMedia, MediaPipe and on-device speech are live checks (LIVE-CHECKS L-14). */
 import { DevStateSwitcher, useDevState } from "../components/DevStateSwitcher";
+import { useState } from "react";
+import { ApiError, Client } from "../api/client";
+import { loadSetup, setupAccepted, setupResume } from "../setup/store";
 import { CameraIcon, CheckIcon, MicIcon } from "../components/icons";
 import { Heading, Page, Stepper } from "../components/layout";
 import { Button, Card, Notice } from "../components/ui";
-import { navigate } from "../lib/router";
+import { navigate, useLocation } from "../lib/router";
 
 const STATES = [
   "all_ok", "mic_denied", "cam_denied", "no_face", "voice_failed", "speech_unavailable",
@@ -25,6 +28,72 @@ const MESSAGES: Partial<Record<(typeof STATES)[number], [tone: "warn" | "danger"
 }; // prettier-ignore
 
 export default function Check() {
+  const { search } = useLocation();
+  return import.meta.env.DEV && search.has("state") ? (
+    <PreviewCheck />
+  ) : (
+    <SubmitSetup />
+  );
+}
+
+function SubmitSetup() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const file = setupResume();
+  const { jd, level } = loadSetup();
+  const submit = async () => {
+    if (!file || !level || !setupAccepted() || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const id = await new Client().createSession(file, jd, level);
+      navigate(`/preparing/${id}`, true);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not submit your setup. Check your connection.",
+      );
+      setBusy(false);
+    }
+  };
+  return (
+    <Page>
+      <Card className="mx-auto max-w-xl">
+        <Heading title="Prepare your interview" />
+        {!file || !level ? (
+          <>
+            <Notice>
+              Select your resume, job description and level to continue.
+            </Notice>
+            <Button onClick={() => navigate("/setup")}>Back to setup</Button>
+          </>
+        ) : !setupAccepted() ? (
+          <Button onClick={() => navigate("/consent")}>Review consent</Button>
+        ) : (
+          <div className="space-y-4">
+            <p>
+              {file.name} / {level.toUpperCase()}
+            </p>
+            {error && <Notice tone="danger">{error}</Notice>}
+            <Button disabled={busy} onClick={submit}>
+              {busy ? "Submitting..." : "Submit and prepare interview"}
+            </Button>
+            <Button
+              disabled={busy}
+              variant="secondary"
+              onClick={() => navigate("/setup")}
+            >
+              Edit setup
+            </Button>
+          </div>
+        )}
+      </Card>
+    </Page>
+  );
+}
+
+function PreviewCheck() {
   const state = useDevState(STATES, "all_ok");
   const msg = MESSAGES[state];
   const micOk = state !== "mic_denied";
