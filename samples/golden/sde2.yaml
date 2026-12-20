@@ -1,0 +1,53 @@
+# Golden answers for the analyzer (TDD §10). Expected ratings: OWNER TO REVIEW (drafted unattended).
+# The evaluator (`-m real`) passes when every rating is within +-1 of these.
+level: sde2
+status: owner to review
+answers:
+  - id: sde2-1-strong
+    topic: caching
+    resume_topic: false
+    rung: 3
+    question: "After a deploy flushed the cache, the database fell over under the load. How would you prevent a cache stampede like that?"
+    key_points: ["request coalescing or a per-key lock", "stale-while-revalidate or soft TTLs", "jittered TTLs and gradual warm-up", "rate limiting or load shedding at the DB"]
+    transcript: "First I'd stop deploys from flushing the cache at all, and warm the hot keys before switching traffic. For misses I'd add single-flight per key so only one request goes to Postgres and the rest wait or get the stale value. TTLs get random jitter so they don't expire together. And as a backstop the DB pool has a cap and we shed load with 503s rather than letting it fall over. I'd watch the miss rate and DB connections during the next deploy."
+    expected: {correctness: 5, depth: 5, problem_solving: 5, ownership: null, assertiveness: 5, specificity: 4}
+  - id: sde2-2-solid
+    topic: message_queues
+    resume_topic: false
+    rung: 3
+    question: "Your queue backlog grows by a million messages during a sale. How would you find the bottleneck and keep ordering where it matters?"
+    key_points: ["measure consumer lag and processing time per partition", "scale consumers up to the partition count", "partition by key to keep per-key order", "find the slow dependency downstream"]
+    transcript: "I'd look at consumer lag per partition and the processing time of each message to see if it's the consumers or something downstream. If it's consumer throughput I'd add consumers, up to the number of partitions. Ordering only matters per order, so partitioning by order ID keeps that while scaling."
+    expected: {correctness: 4, depth: 4, problem_solving: 4, ownership: null, assertiveness: 4, specificity: 3}
+  - id: sde2-3-average
+    topic: concurrency
+    resume_topic: false
+    rung: 4
+    question: "A worker pool deadlocks a few times a week under peak load. How would you find the cause in production and stop it recurring?"
+    key_points: ["capture thread dumps when it hangs", "look for lock-ordering cycles", "consistent lock ordering or timeouts", "alerts and a reproduction under load"]
+    transcript: "I would add more logging to see where it stops, and maybe restart the workers automatically when they hang. Probably it's two threads waiting on each other, so we could use timeouts on the locks."
+    expected: {correctness: 3, depth: 2, problem_solving: 2, ownership: null, assertiveness: 3, specificity: 2}
+  - id: sde2-4-weak
+    topic: cloud_basics
+    resume_topic: false
+    rung: 3
+    question: "Traffic doubles every evening and the cloud bill has tripled. How would you scale with demand and cut cost?"
+    key_points: ["autoscaling on a real load metric", "right-size instances from utilisation data", "reserved or spot capacity for the baseline", "find what drives the cost first"]
+    transcript: "We should just move to a cheaper cloud provider, that would solve the cost problem."
+    expected: {correctness: 1, depth: 1, problem_solving: 1, ownership: null, assertiveness: 3, specificity: 1}
+  - id: sde2-5-confidently-wrong
+    topic: authentication
+    resume_topic: false
+    rung: 3
+    question: "You use JWTs and must log a compromised user out everywhere immediately. How would you do it, and what does it cost?"
+    key_points: ["JWTs stay valid until expiry", "a denylist or token version checked per request", "short-lived access tokens with refresh tokens", "the cost is a lookup on every request"]
+    transcript: "You just delete the JWT from the server database and it immediately stops working everywhere, there's no cost because JWTs are always checked against the database anyway."
+    expected: {correctness: 1, depth: 1, problem_solving: 1, ownership: null, assertiveness: 5, specificity: 2}
+  - id: sde2-6-project-ownership
+    topic: shipment_events
+    resume_topic: true
+    rung: 4
+    question: "You said Shipment Events handled 20k events per second with idempotent consumers. How did you make them idempotent, and what broke?"
+    key_points: ["a dedupe key per event", "where the processed keys are stored", "how retries and redeliveries behave", "a real incident and the fix"]
+    transcript: "Each event carries the producer's event ID. The consumer writes the side effect and the event ID in the same Postgres transaction, with a unique constraint on the ID, so a redelivery hits the constraint and is skipped. What broke was a partner that reused IDs after a restart, so we started deduplicating on partner plus ID plus timestamp, and I added an alert on the duplicate rate."
+    expected: {correctness: 5, depth: 5, problem_solving: 4, ownership: 5, assertiveness: 4, specificity: 5}

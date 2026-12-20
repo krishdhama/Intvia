@@ -1,0 +1,53 @@
+# Golden answers for the analyzer (TDD §10). Expected ratings: OWNER TO REVIEW (drafted unattended).
+# The evaluator (`-m real`) passes when every rating is within +-1 of these.
+level: intern
+status: owner to review
+answers:
+  - id: intern-1-strong
+    topic: hashing
+    resume_topic: false
+    rung: 1
+    question: "How does a hash map find a value by its key, and what is a collision?"
+    key_points: ["hash function maps key to a bucket index", "lookup goes straight to that bucket", "a collision is two keys in one bucket", "chaining or open addressing resolves collisions"]
+    transcript: "The hash map runs the key through a hash function, takes it modulo the number of buckets, and goes straight to that bucket, so lookup is constant time on average. A collision is when two different keys land in the same bucket. Java's HashMap keeps a small linked list in the bucket, and it turns that into a tree if it gets longer than eight entries."
+    expected: {correctness: 5, depth: 4, problem_solving: 4, ownership: null, assertiveness: 4, specificity: 4}
+  - id: intern-2-solid
+    topic: oop
+    resume_topic: false
+    rung: 1
+    question: "What is the difference between a class and an object, and what does inheritance give you?"
+    key_points: ["a class is a blueprint", "an object is an instance with its own state", "inheritance reuses and extends behaviour", "subclasses can override methods"]
+    transcript: "A class is like a blueprint and an object is one instance of it, with its own values. Inheritance lets a child class reuse the parent's methods so you don't write them again, and you can override some of them."
+    expected: {correctness: 4, depth: 3, problem_solving: 3, ownership: null, assertiveness: 4, specificity: 3}
+  - id: intern-3-average
+    topic: os_processes_threads
+    resume_topic: false
+    rung: 1
+    question: "What is the difference between a process and a thread?"
+    key_points: ["a process has its own memory space", "threads share the process memory", "threads are cheaper to create and switch", "shared memory needs synchronisation"]
+    transcript: "I think a process is like a program that runs, and a thread is a smaller part of it. Threads are faster, I think, because they are lighter. I'm not fully sure about the memory part."
+    expected: {correctness: 3, depth: 2, problem_solving: 2, ownership: null, assertiveness: 2, specificity: 2}
+  - id: intern-4-weak
+    topic: networking
+    resume_topic: false
+    rung: 1
+    question: "What happens, step by step, when you type a URL into a browser and press Enter?"
+    key_points: ["DNS lookup resolves the name to an IP", "TCP and TLS connection to the server", "HTTP request and response", "browser renders HTML and loads assets"]
+    transcript: "The browser sends the URL to the internet and then the website comes back and it shows the page."
+    expected: {correctness: 2, depth: 1, problem_solving: 1, ownership: null, assertiveness: 3, specificity: 1}
+  - id: intern-5-confidently-wrong
+    topic: sql_joins
+    resume_topic: false
+    rung: 1
+    question: "What is the difference between an inner join and a left join?"
+    key_points: ["inner join keeps only matching rows", "left join keeps every row of the left table", "unmatched right columns are null", "row counts can differ"]
+    transcript: "An inner join is definitely faster because it joins inside the database, and a left join always returns fewer rows because it only takes the left table. That's exactly how it works in every database."
+    expected: {correctness: 1, depth: 1, problem_solving: 1, ownership: null, assertiveness: 5, specificity: 2}
+  - id: intern-6-project-ownership
+    topic: library_tracker
+    resume_topic: true
+    rung: 2
+    question: "In your Library Tracker, how did you stop two people issuing the same book at once?"
+    key_points: ["the check and the update must be atomic", "a transaction or a unique constraint", "what happens to the second request", "how it was tested"]
+    transcript: "I wrote the issue command myself. At first I checked if the book was free and then updated it, but my friend found that two terminals could both issue it. I fixed it by doing the update with a WHERE status is available and checking the row count, so the second one fails and prints a message. I tested it by running two scripts at the same time."
+    expected: {correctness: 4, depth: 4, problem_solving: 4, ownership: 5, assertiveness: 4, specificity: 5}

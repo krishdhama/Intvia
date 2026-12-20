@@ -137,6 +137,19 @@ Each entry gives the date, phase, context, decision, alternatives and source.
 - **Alternatives:** per-session provider instances for metering (more objects per request); Render root directory `api/` (the image could not see the engine).
 - **Source:** TDD §5, §7, §8, §9, §12; master plan §6.3.
 
+## D-010: [ASSUMPTION] Offline simulator; no tuning on fakes (P4)
+
+- **Date:** 2026-11-29
+- **Phase:** P4 (autonomous plan "P7"; built unattended, tier 1 only)
+- **Context:** TDD §10 personas and checks, run offline with a scripted candidate. Full results: `docs/plan/P4-REPORT.md`.
+- **Decision:**
+  - H-1: personas use a linear skill model; answer quality is passed to the fake analyzer through a transcript marker.
+  - H-2: simulated time = answer length (≤ 180 s) + 6 s overhead per answer; think time or 12 s per silence step.
+  - H-3: offline, "mean P settles" passes in the 0.55–0.70 band or with difficulty pinned at the band edge; the success-rate band is gated only on real runs; "ends by 30:00" allows a running answer to finish by 32:00.
+  - **No `policy.yaml` change.** Findings G-1 (nervous candidates can't be DEEPENed at sde1/sde2 with the brief's P weights and `strong_p`) and G-2 (a silent candidate's interview ends at ~12 min) are left for the owner.
+- **Alternatives:** lower `strong_p` to 0.70 or DEEPEN on K alone (changes brief-fixed numbers on fake evidence).
+- **Source:** TDD §3.4, §3.6, §3.7, §10; build prompt §9.
+
 ## D-012: Replace retired Cloudflare models; turn thinking off with `enable_thinking` (2026-11-30)
 
 - **Context:** live check L-1 returned HTTP 410 for `@cf/qwen/qwen3-30b-a3b-fp8` and `@cf/myshell-ai/melotts` (retired, as D-007 warned). Whisper large-v3-turbo still works.
