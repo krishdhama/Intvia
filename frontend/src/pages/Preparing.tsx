@@ -61,6 +61,22 @@ function LivePreparing({ id }: { id: string }) {
       clearTimeout(slowTimer);
     };
   }, [id, attempt]);
+  const [starting, setStarting] = useState(false);
+  async function enterRoom() {
+    if (starting) return;
+    setStarting(true);
+    try {
+      if (info?.status === "ready") await new Client().start(id);
+      navigate(`/interview/${id}`, true);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not start the interview.",
+      );
+      setStarting(false);
+    }
+  }
   const failed = info?.error_code;
   return (
     <Page>
@@ -104,7 +120,17 @@ function LivePreparing({ id }: { id: string }) {
           </Notice>
         ) : (
           <>
-            <p role="status">Session status: {info.status}.</p>
+            {info.status === "ready" || info.status === "in_progress" ? (
+              <Button onClick={enterRoom} disabled={starting}>
+                {starting
+                  ? "Opening interview..."
+                  : info.status === "ready"
+                    ? "Start the interview"
+                    : "Resume interview"}
+              </Button>
+            ) : (
+              <p role="status">Session status: {info.status}.</p>
+            )}
             {info.warning === "resume_not_software" && (
               <Notice tone="warn">
                 Questions will focus on the job description because the resume

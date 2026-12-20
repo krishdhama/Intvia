@@ -21,6 +21,7 @@ import {
   Waveform,
 } from "../components/ui";
 import { Link, navigate } from "../lib/router";
+import TypedInterview from "./TypedInterview";
 import { mockTurn } from "../mock/data";
 
 const STATES = [
@@ -29,6 +30,14 @@ const STATES = [
 ] as const; // prettier-ignore
 
 export default function Interview({ id }: { id: string }) {
+  return import.meta.env.DEV && id === "demo" ? (
+    <PreviewInterview id={id} />
+  ) : (
+    <TypedInterview key={id} id={id} />
+  );
+}
+
+function PreviewInterview({ id }: { id: string }) {
   const state = useDevState(STATES, "listening");
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [typed, setTyped] = useState("");

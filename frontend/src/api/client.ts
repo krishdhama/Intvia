@@ -70,6 +70,8 @@ export class Client {
   health = async () => (await this.request<Health>("/health")).body;
   status = async (id: string) =>
     (await this.request<SessionInfo>(`/sessions/${id}`)).body;
+  currentTurn = async (id: string) =>
+    (await this.request<Turn>(`/sessions/${id}/turn`)).body;
   start = async (id: string) =>
     (await this.request<Turn>(`/sessions/${id}/start`, { method: "POST" }))
       .body;
@@ -98,6 +100,7 @@ export class Client {
   async sendEvent(
     id: string,
     fields: Record<string, string | Blob>,
+    retries = 3,
   ): Promise<EventResult> {
     const form = new FormData();
     for (const [k, v] of Object.entries(fields)) form.append(k, v);
@@ -105,7 +108,7 @@ export class Client {
       await this.request<EventResult>(
         `/sessions/${id}/events`,
         { method: "POST", body: form },
-        3,
+        retries,
       )
     ).body;
   }

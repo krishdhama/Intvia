@@ -1,4 +1,4 @@
-"""The 7 routes under /api (TDD §5). Thin: validation, limits and mapping to the engine."""
+"""Routes under /api (TDD §5). Thin: validation, limits and mapping to the engine."""
 
 import base64
 import json
@@ -146,6 +146,18 @@ def get_session(request: Request, session_id: str) -> dict[str, Any]:
         "error_code": row.error_code,
         "warning": row.warning,
     }
+
+
+@router.get("/sessions/{session_id}/turn")
+async def current_turn(request: Request, session_id: str) -> dict[str, Any]:
+    svc = svc_of(request)
+    async with svc.lock(session_id):
+        row, expired = checked(svc, session_id)
+        if expired:
+            raise ApiError("session_expired")
+        if row.status != "in_progress":
+            raise ApiError("invalid_state")
+        return turn_json(await call(svc, session_id, svc.engine.current_turn, session_id))
 
 
 @router.post("/sessions/{session_id}/start")
