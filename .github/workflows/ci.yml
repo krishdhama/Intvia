@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["phase/**"]
+    branches: ["phase/**", "merge/all-phases", "main"]
   pull_request:
 
 permissions:
