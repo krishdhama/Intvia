@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!api/
+!api/**
+!engine/
+!engine/pyproject.toml
+!engine/intvia/
+!engine/intvia/**
+!engine/assets/
+!engine/assets/**
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*

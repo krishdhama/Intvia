@@ -2,6 +2,7 @@
 services:
   - type: web
     name: intvia-api
+    branch: merge/all-phases
     runtime: docker
     plan: free
     dockerfilePath: ./api/Dockerfile
@@ -27,6 +28,6 @@ services:
       - key: IP_HASH_SALT
         sync: false
       - key: ALLOWED_ORIGINS
-        value: https://intvia.pages.dev   # placeholder: set the real Pages domain
+        sync: false
       - key: LOG_LEVEL
         value: INFO
