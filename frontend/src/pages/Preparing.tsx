@@ -42,6 +42,10 @@ function LivePreparing({ id }: { id: string }) {
       try {
         const next = await client.status(id);
         if (!active) return;
+        if (next.status === "reporting" || next.status === "done") {
+          navigate(`/report/${id}`, true);
+          return;
+        }
         setInfo(next);
         if (next.status === "preparing") timer = setTimeout(poll, 1500);
         else clearTimeout(slowTimer);

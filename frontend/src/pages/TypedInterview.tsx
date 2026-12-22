@@ -4,7 +4,7 @@ import type { Turn } from "../api/types";
 import { Page } from "../components/layout";
 import { Button, Card, Notice, Spinner } from "../components/ui";
 import { KeystrokeTimeline } from "../interview/timeline";
-import { Link } from "../lib/router";
+import { Link, navigate } from "../lib/router";
 
 const client = new Client();
 function displayTurn(turn: Turn) {
@@ -24,6 +24,7 @@ export default function TypedInterview({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [remaining, setRemaining] = useState(0);
   useEffect(() => {
     let active = true;
@@ -57,21 +58,33 @@ export default function TypedInterview({ id }: { id: string }) {
     return () => clearInterval(timer);
   }, [current]);
 
-  async function submit() {
-    if (!current || current.turn.done || busy || error || !answer.trim())
+  async function submit(end = false) {
+    if (
+      !current ||
+      current.turn.done ||
+      busy ||
+      error ||
+      (!end && !answer.trim())
+    )
       return;
     setBusy(true);
     try {
       // A lost response can follow a successful submission. Read the latest turn before retrying.
       const result = await client.sendEvent(
         id,
-        {
-          type: "answer",
-          transcript: answer.trim(),
-          timeline: JSON.stringify(current.timeline.build()),
-        },
+        end
+          ? { type: "control", action: "end" }
+          : {
+              type: "answer",
+              transcript: answer.trim(),
+              timeline: JSON.stringify(current.timeline.build()),
+            },
         0,
       );
+      if (result.done) {
+        navigate(`/report/${id}`, true);
+        return;
+      }
       setCurrent(displayTurn(result.turn));
       setRemaining(result.remaining_s);
       setAnswer("");
@@ -114,32 +127,66 @@ export default function TypedInterview({ id }: { id: string }) {
             <p aria-live="polite" className="font-serif text-3xl text-ink">
               {current.turn.text}
             </p>
-            {!current.turn.done && (
-              <form
+            {confirmEnd ? (
+              <div
+                role="group"
+                aria-label="End interview"
                 className="space-y-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void submit();
-                }}
               >
-                <label htmlFor="typed-answer" className="block font-medium">
-                  Type your answer
-                </label>
-                <textarea
-                  id="typed-answer"
-                  rows={5}
+                <p>
+                  End the interview and generate your report from the answers
+                  already sent?
+                </p>
+                <Button
                   disabled={busy}
-                  value={answer}
-                  onChange={(e) => {
-                    current.timeline.keystroke();
-                    setAnswer(e.target.value);
-                  }}
-                  className="w-full rounded-[6px] border border-line p-3"
-                />
-                <Button type="submit" disabled={busy || !answer.trim()}>
-                  {busy ? "Waiting for interviewer..." : "Send answer"}
+                  variant="secondary"
+                  onClick={() => setConfirmEnd(false)}
+                >
+                  Keep interviewing
                 </Button>
-              </form>
+                <Button
+                  disabled={busy}
+                  variant="danger"
+                  onClick={() => void submit(true)}
+                >
+                  Finish and view report
+                </Button>
+              </div>
+            ) : (
+              !current.turn.done && (
+                <form
+                  className="space-y-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void submit();
+                  }}
+                >
+                  <label htmlFor="typed-answer" className="block font-medium">
+                    Type your answer
+                  </label>
+                  <textarea
+                    id="typed-answer"
+                    rows={5}
+                    disabled={busy}
+                    value={answer}
+                    onChange={(e) => {
+                      current.timeline.keystroke();
+                      setAnswer(e.target.value);
+                    }}
+                    className="w-full rounded-[6px] border border-line p-3"
+                  />
+                  <Button type="submit" disabled={busy || !answer.trim()}>
+                    {busy ? "Waiting for interviewer..." : "Send answer"}
+                  </Button>
+                  <Button
+                    disabled={busy}
+                    variant="secondary"
+                    onClick={() => setConfirmEnd(true)}
+                  >
+                    End interview
+                  </Button>
+                </form>
+              )
             )}
           </>
         )}

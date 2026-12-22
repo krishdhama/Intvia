@@ -23,7 +23,7 @@ export const ROUTES: Route[] = [
   ["/check", () => <Check />],
   ["/preparing/:id", (p) => <Preparing id={p.id ?? ""} />],
   ["/interview/:id", (p) => <Interview id={p.id ?? ""} />],
-  ["/report/:id", () => <ReportPage />],
+  ["/report/:id", (p) => <ReportPage key={p.id} id={p.id ?? ""} />],
   ["/privacy", () => <Privacy />],
   ["/about", () => <About />],
   ["/dev/gallery", () => <Gallery />],
