@@ -107,18 +107,24 @@ def services_from_env(settings: Settings | None = None) -> Services:
         import psycopg
 
         from api.store import PostgresSessionStore
-        from intvia.audio_store import PostgresAudioStore
+        from intvia.audio_store import AudioStore, PostgresAudioStore
         from intvia.db import migrate
         from intvia.graph.build import postgres_saver
+        from intvia.neon_audio import NeonAudioStore
         from intvia.quota import PostgresQuotaStore
 
         # shortcut: one shared autocommit connection; move to a pool if requests queue on it.
         conn = psycopg.connect(settings.database_url, autocommit=True, prepare_threshold=0)
-        migrate(conn)
+        direct = settings.database_url_unpooled or settings.database_url
+        with psycopg.connect(direct, autocommit=True) as migration_conn:
+            migrate(migration_conn)
+        audio: AudioStore = PostgresAudioStore(conn)
+        if settings.aws_endpoint_url_s3:
+            audio = NeonAudioStore(settings, audio)
         store, quota = PostgresSessionStore(conn), PostgresQuotaStore(conn)
         kw = {
-            "audio_store": PostgresAudioStore(conn),
-            "checkpointer": postgres_saver(settings.database_url),
+            "audio_store": audio,
+            "checkpointer": postgres_saver(direct),
         }
     return make_services(
         lambda sink: build(settings, cfg, on_usage=sink),

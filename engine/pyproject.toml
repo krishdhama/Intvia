@@ -4,6 +4,7 @@ version = "0.0.0"
 description = "Intvia interview engine"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "boto3>=1.45.6",
     "httpx>=0.28",
     "langgraph>=1.2.24",
     "langgraph-checkpoint-postgres>=3.2.1",

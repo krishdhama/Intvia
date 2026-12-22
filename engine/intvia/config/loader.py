@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     )
 
     database_url: str | None = None
+    database_url_unpooled: str | None = None
+    aws_endpoint_url_s3: str | None = None
+    aws_access_key_id: str | None = None
+    aws_secret_access_key: str | None = None
+    aws_region: str | None = None
     cf_account_id: str | None = None
     cf_api_token: str | None = None
     llm_provider: str = "workers_ai"
