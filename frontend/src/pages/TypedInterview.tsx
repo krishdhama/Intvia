@@ -3,6 +3,7 @@ import { ApiError, Client } from "../api/client";
 import type { Turn } from "../api/types";
 import { Page } from "../components/layout";
 import { Button, Card, Notice, Spinner } from "../components/ui";
+import VoiceAnswer from "../interview/VoiceAnswer";
 import { KeystrokeTimeline } from "../interview/timeline";
 import { Link, navigate } from "../lib/router";
 
@@ -20,6 +21,8 @@ export default function TypedInterview({ id }: { id: string }) {
   const [current, setCurrent] = useState<ReturnType<typeof displayTurn> | null>(
     null,
   );
+  const [clip, setClip] = useState<Blob | null>(null);
+  const [turnNumber, setTurnNumber] = useState(0);
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ export default function TypedInterview({ id }: { id: string }) {
       current.turn.done ||
       busy ||
       error ||
-      (!end && !answer.trim())
+      (!end && !answer.trim() && !clip)
     )
       return;
     setBusy(true);
@@ -74,17 +77,25 @@ export default function TypedInterview({ id }: { id: string }) {
         id,
         end
           ? { type: "control", action: "end" }
-          : {
-              type: "answer",
-              transcript: answer.trim(),
-              timeline: JSON.stringify(current.timeline.build()),
-            },
+          : clip
+            ? {
+                type: "answer",
+                audio: clip,
+                fallback_transcript: answer.trim(),
+              }
+            : {
+                type: "answer",
+                transcript: answer.trim(),
+                timeline: JSON.stringify(current.timeline.build()),
+              },
         0,
       );
       if (result.done) {
         navigate(`/report/${id}`, true);
         return;
       }
+      setClip(null);
+      setTurnNumber((n) => n + 1);
       setCurrent(displayTurn(result.turn));
       setRemaining(result.remaining_s);
       setAnswer("");
@@ -107,6 +118,7 @@ export default function TypedInterview({ id }: { id: string }) {
             <Notice tone="danger">{error}</Notice>
             <Button
               onClick={() => {
+                setClip(null);
                 setCurrent(null);
                 setAnswer("");
                 setError("");
@@ -127,6 +139,13 @@ export default function TypedInterview({ id }: { id: string }) {
             <p aria-live="polite" className="font-serif text-3xl text-ink">
               {current.turn.text}
             </p>
+            {current.turn.audio_mp3_b64 && (
+              <audio
+                aria-label="Interviewer audio"
+                controls
+                src={`data:audio/mpeg;base64,${current.turn.audio_mp3_b64}`}
+              />
+            )}
             {confirmEnd ? (
               <div
                 role="group"
@@ -161,6 +180,11 @@ export default function TypedInterview({ id }: { id: string }) {
                     void submit();
                   }}
                 >
+                  <VoiceAnswer
+                    key={turnNumber}
+                    disabled={busy}
+                    onChange={setClip}
+                  />
                   <label htmlFor="typed-answer" className="block font-medium">
                     Type your answer
                   </label>
@@ -175,13 +199,19 @@ export default function TypedInterview({ id }: { id: string }) {
                     }}
                     className="w-full rounded-[6px] border border-line p-3"
                   />
-                  <Button type="submit" disabled={busy || !answer.trim()}>
+                  <Button
+                    type="submit"
+                    disabled={busy || (!answer.trim() && !clip)}
+                  >
                     {busy ? "Waiting for interviewer..." : "Send answer"}
                   </Button>
                   <Button
                     disabled={busy}
                     variant="secondary"
-                    onClick={() => setConfirmEnd(true)}
+                    onClick={() => {
+                      setClip(null);
+                      setConfirmEnd(true);
+                    }}
                   >
                     End interview
                   </Button>
