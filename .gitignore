@@ -26,3 +26,4 @@ samples/private/
 *.tsbuildinfo
 reports/
 .neon
+.claude/settings.local.json

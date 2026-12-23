@@ -2,6 +2,10 @@
 
 Intvia is a free, voice-first mock interviewer for software roles (Intern, SDE-1, SDE-2). You upload a resume and a job description, then talk through a 30-minute adaptive interview. At the end you get an evidence-based report. Video stays in your browser.
 
+[Open the live Intvia interview site](https://intvia.pages.dev) · [Check API health](https://intvia-api.onrender.com/api/health)
+
+Project maintainers can view site traffic in [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics) and interview API activity under **intvia-api → Logs** in the [Render dashboard](https://dashboard.render.com/).
+
 ## Docs
 
 - [PRD](docs/PRD.md): what Intvia does and why
