@@ -53,7 +53,7 @@ export default function Setup() {
         >
           <Heading
             title="Set up your interview"
-            sub="Share a few details so the questions are relevant to you."
+            sub="Choose what you want to practice. You’ll review these details before anything is sent."
           />
           {reason && <Notice tone="danger">{reason}</Notice>}
           {state === "unsupported" && (

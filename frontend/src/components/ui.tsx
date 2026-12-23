@@ -113,7 +113,7 @@ export function ScoreBar({
         aria-label={label}
       >
         <span
-          className="block h-2 rounded-full bg-[#5fae6e]"
+          className="block h-2 rounded-full bg-primary"
           style={{ width: `${pct}%` }}
         />
       </span>

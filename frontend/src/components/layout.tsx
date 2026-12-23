@@ -1,5 +1,5 @@
 /** Page chrome from the design PNG: logo, top bar, footer, page shell, setup stepper. */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "../lib/router";
 import { ClockIcon } from "./icons";
 
@@ -26,7 +26,7 @@ export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
         ))}
       </svg>
       <span
-        className={`font-serif font-semibold ${size === "lg" ? "text-3xl" : "text-xl"}`}
+        className={`wordmark font-semibold ${size === "lg" ? "text-3xl" : "text-xl"}`}
       >
         Intvia
       </span>
@@ -35,21 +35,43 @@ export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
 }
 
 export function TopBar({ remainingS }: { remainingS?: number }) {
+  const [open, setOpen] = useState(false);
   return (
-    <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
+    <header className="mast">
+      <div className="mast-inner">
         <Logo />
-        {remainingS === undefined ? (
-          <nav aria-label="Main" className="flex gap-8 text-sm">
-            <Link href="/about" className="text-ink hover:text-primary">
-              How it works
-            </Link>
-            <Link href="/privacy" className="text-ink hover:text-primary">
-              Privacy
-            </Link>
-          </nav>
-        ) : (
+        {remainingS !== undefined ? (
           <Countdown remainingS={remainingS} />
+        ) : (
+          <>
+            <nav
+              aria-label="Main"
+              className={open ? "mast-links is-open" : "mast-links"}
+              id="mast-links"
+            >
+              <a href="/#features" onClick={() => setOpen(false)}>
+                Features
+              </a>
+              <a href="/#how" onClick={() => setOpen(false)}>
+                How it works
+              </a>
+              <a href="/#faq" onClick={() => setOpen(false)}>
+                FAQ
+              </a>
+            </nav>
+            <Link href="/setup" className="action nav-action">
+              Start interview ↗
+            </Link>
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-expanded={open}
+              aria-controls="mast-links"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? "Close" : "Menu"}
+            </button>
+          </>
         )}
       </div>
     </header>
@@ -71,11 +93,12 @@ export function Countdown({ remainingS }: { remainingS: number }) {
 
 export function Footer() {
   return (
-    <footer className="mx-auto flex max-w-6xl items-center justify-between border-t border-line px-6 py-4 text-sm text-muted">
-      <p>Free practice. Your data is deleted within 24 hours.</p>
-      <nav aria-label="Footer" className="flex gap-6">
-        <Link href="/about">How it works</Link>
+    <footer className="site-footer">
+      <Logo />
+      <nav aria-label="Footer">
+        <Link href="/about">About</Link>
         <Link href="/privacy">Privacy</Link>
+        <a href="https://github.com/krishdhama/Intvia">GitHub ↗</a>
       </nav>
     </footer>
   );
@@ -84,16 +107,28 @@ export function Footer() {
 export function Page({
   children,
   focus,
+  wide,
   remainingS,
 }: {
   children: ReactNode;
   focus?: boolean;
+  wide?: boolean;
   remainingS?: number;
 }) {
   return (
     <div className="flex min-h-screen flex-col">
+      <a className="skip" href="#main-content">
+        Skip to content
+      </a>
       <TopBar remainingS={focus ? (remainingS ?? 1800) : undefined} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+      <main
+        id="main-content"
+        className={
+          wide
+            ? "w-full flex-1"
+            : "app-main mx-auto w-full max-w-6xl flex-1 px-6 py-10"
+        }
+      >
         {children}
       </main>
       {!focus && <Footer />}

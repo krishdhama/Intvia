@@ -9,7 +9,7 @@ export function ResumeDropzone({
   onFile,
 }: {
   file: File | null;
-  onFile: (f: File) => void;
+  onFile: (f: File | null) => void;
 }) {
   const id = useId();
   const [over, setOver] = useState(false);
@@ -58,9 +58,25 @@ export function ResumeDropzone({
           type="file"
           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           className="sr-only"
-          onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
+          onChange={(e) => {
+            const next = e.target.files?.[0];
+            if (next) onFile(next);
+            e.target.value = "";
+          }}
         />
       </div>
+      {file && (
+        <div className="file-state">
+          <span>
+            {error
+              ? "File needs attention"
+              : "Selected locally · ready to review"}
+          </span>
+          <button type="button" onClick={() => onFile(null)}>
+            Remove file
+          </button>
+        </div>
+      )}
       {error === "type" && (
         <p role="alert" className="mt-2 text-sm text-danger">
           Please upload a PDF or DOCX file.

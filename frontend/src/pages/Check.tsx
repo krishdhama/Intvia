@@ -50,9 +50,11 @@ function SubmitSetup() {
       navigate(`/preparing/${id}`, true);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not submit your setup. Check your connection.",
+        err instanceof ApiError && err.code === "ip_daily_limit"
+          ? "This network has used its daily interview. Its next slot opens at 00:00 UTC (05:30 India time)."
+          : err instanceof ApiError
+            ? err.message
+            : "Could not submit your setup. Check your connection.",
       );
       setBusy(false);
     }
@@ -60,7 +62,10 @@ function SubmitSetup() {
   return (
     <Page>
       <Card className="mx-auto max-w-xl">
-        <Heading title="Prepare your interview" />
+        <Heading
+          title="Review your session"
+          sub="Check your details before the interview is prepared."
+        />
         {!file || !level ? (
           <>
             <Notice>
@@ -73,8 +78,16 @@ function SubmitSetup() {
         ) : (
           <div className="space-y-4">
             <p>
-              {file.name} / {level.toUpperCase()}
+              <strong>{file.name}</strong> · {level.toUpperCase()}
             </p>
+            <details className="brief-details">
+              <summary>Review job description</summary>
+              <p>{jd}</p>
+            </details>
+            <Notice>
+              Submitting uses this network’s daily session. The 30-minute timer
+              begins when you start the prepared interview.
+            </Notice>
             {error && <Notice tone="danger">{error}</Notice>}
             <Button disabled={busy} onClick={submit}>
               {busy ? "Submitting..." : "Submit and prepare interview"}

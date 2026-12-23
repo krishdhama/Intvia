@@ -176,7 +176,10 @@ function ReportDetails({
       setDeleting(false);
     }
   }
-  const expires = new Date(r.expires_at ?? "").toLocaleString();
+  const expires = r.expires_at ? new Date(r.expires_at).toLocaleString() : null;
+  const firstTask = [...r.study_plan].sort(
+    (a, b) => a.priority - b.priority,
+  )[0];
   return (
     <Page>
       <div className="flex items-start justify-between">
@@ -189,7 +192,7 @@ function ReportDetails({
           className="no-print"
           onClick={() => window.print()}
         >
-          <DownloadIcon /> Download as PDF
+          <DownloadIcon /> Print / save PDF
         </Button>
       </div>
       {r.header.ended_early && (
@@ -204,20 +207,27 @@ function ReportDetails({
       )}
       <p className="mt-2 text-sm text-muted">
         {r.header.role} · {r.header.level.toUpperCase()} ·{" "}
-        {Math.round(r.header.duration_s / 60)} minutes · This report will be
-        deleted at {expires}.
+        {Math.round(r.header.duration_s / 60)} minutes
+        {expires && <> · Expires {expires}</>}.
       </p>
       <div className="mt-6 grid grid-cols-2 gap-6">
         <ScoreCard r={r} />
         <div className="space-y-6">
+          {firstTask && (
+            <section className="practice-focus">
+              <small>Practice next</small>
+              <h2>{firstTask.topic}</h2>
+              <p>{firstTask.what_to_practice}</p>
+            </section>
+          )}
           <KeyFeedback r={r} />
-          <StudyPlan r={r} />
         </div>
         <TopicMap r={r} />
         <ConfidenceChart r={r} />
         <SkillCoverage r={r} />
         <BodyLanguageCard r={r} />
         <div className="col-span-2 space-y-6">
+          <StudyPlan r={r} />
           <Questions r={r} />
           <Transcript r={r} />
         </div>

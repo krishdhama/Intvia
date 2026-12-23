@@ -17,7 +17,7 @@ import { tokens } from "../styles/tokens";
 export default function Gallery() {
   return (
     <Page>
-      <Heading title="Component gallery" sub="Tokens and shared components from docs/ui/design-system.png." />
+      <Heading title="Component gallery" sub="Shared colors, controls, and interview states." />
       <div className="grid grid-cols-2 gap-6">
         <Card title="Colour tokens">
           <ul className="grid grid-cols-2 gap-2 text-xs">

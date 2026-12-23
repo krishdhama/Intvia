@@ -23,6 +23,7 @@ export default function TypedInterview({ id }: { id: string }) {
   );
   const [clip, setClip] = useState<Blob | null>(null);
   const [turnNumber, setTurnNumber] = useState(0);
+  const [previousAnswer, setPreviousAnswer] = useState("");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -95,6 +96,9 @@ export default function TypedInterview({ id }: { id: string }) {
         return;
       }
       setClip(null);
+      setPreviousAnswer(
+        result.transcript || answer.trim() || "Recorded answer sent",
+      );
       setTurnNumber((n) => n + 1);
       setCurrent(displayTurn(result.turn));
       setRemaining(result.remaining_s);
@@ -112,7 +116,7 @@ export default function TypedInterview({ id }: { id: string }) {
 
   return (
     <Page focus={!!current} remainingS={remaining}>
-      <Card className="mx-auto max-w-2xl space-y-4">
+      <Card className="room mx-auto max-w-3xl space-y-5">
         {error ? (
           <>
             <Notice tone="danger">{error}</Notice>
@@ -135,15 +139,30 @@ export default function TypedInterview({ id }: { id: string }) {
           <Spinner label="Loading your question..." />
         ) : (
           <>
-            <h1 className="text-sm font-medium text-success">Interviewer</h1>
-            <p aria-live="polite" className="font-serif text-3xl text-ink">
+            {previousAnswer && (
+              <details className="brief-details">
+                <summary>Your last answer</summary>
+                <p>{previousAnswer}</p>
+              </details>
+            )}
+            <p className="eyebrow">Intvia · AI interviewer</p>
+            <h1 aria-live="polite" className="room-question">
               {current.turn.text}
-            </p>
+            </h1>
             {current.turn.audio_mp3_b64 && (
               <audio
                 aria-label="Interviewer audio"
                 controls
                 src={`data:audio/mpeg;base64,${current.turn.audio_mp3_b64}`}
+              />
+            )}
+            {busy && (
+              <Spinner
+                label={
+                  confirmEnd
+                    ? "Finishing your interview…"
+                    : "Reviewing your answer…"
+                }
               />
             )}
             {confirmEnd ? (

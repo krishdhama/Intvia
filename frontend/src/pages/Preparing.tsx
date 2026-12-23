@@ -129,7 +129,7 @@ function LivePreparing({ id }: { id: string }) {
                 {starting
                   ? "Opening interview..."
                   : info.status === "ready"
-                    ? "Start the interview"
+                    ? "Start timed interview"
                     : "Resume interview"}
               </Button>
             ) : (

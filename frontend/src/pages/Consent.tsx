@@ -33,14 +33,14 @@ export default function Consent() {
             <>
               <ul className="list-disc space-y-2 pl-5 text-sm">
                 <li>
-                  Your resume, job description and spoken answers are sent to
+                  Your résumé, job description and submitted answers are sent to
                   our server and to Cloudflare Workers AI to run the interview.
                 </li>
                 <li>
-                  Your camera video never leaves your browser. Only simple
-                  numbers (like eye-contact share) are sent.
+                  You can type every answer. If you choose to record, microphone
+                  permission is requested in the interview room and your
+                  submitted audio is processed for transcription.
                 </li>
-                <li>Speech recognition in your browser runs on your device.</li>
                 <li>
                   Your resume text and the interviewer audio are deleted as soon
                   as your report is ready.

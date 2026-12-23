@@ -25,7 +25,7 @@ export function ScoreCard({ r }: { r: Report }) {
       <p className="mt-1 text-sm font-medium text-brand">{r.header.label}</p>
       <div className="my-4 h-2.5 rounded-full bg-line">
         <div
-          className="h-2.5 rounded-full bg-[#5fae6e]"
+          className="h-2.5 rounded-full bg-primary"
           style={{ width: `${r.header.overall_score}%` }}
         />
       </div>
@@ -90,6 +90,11 @@ export function StudyPlan({ r }: { r: Report }) {
         </span>
       }
     >
+      {!r.study_plan.length && (
+        <p className="text-muted">
+          No practice items were generated for this report.
+        </p>
+      )}
       <ol className="space-y-2 text-sm">
         {r.study_plan.map((s) => (
           <li key={s.topic}>
@@ -146,40 +151,46 @@ export function ConfidenceChart({ r }: { r: Report }) {
     .join(" ");
   return (
     <Card title="Confidence during the interview">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
-        role="img"
-        aria-label={`Confidence across ${pts.length} answers; dots mark answers that needed nudges`}
-      >
-        <line x1="30" x2={W - 10} y1={y(0)} y2={y(0)} stroke={tokens.line} />
-        <line
-          x1="30"
-          x2={W - 10}
-          y1={y(1)}
-          y2={y(1)}
-          stroke={tokens.line}
-          strokeDasharray="4 4"
-        />
-        <path d={path} fill="none" stroke={tokens.primary} strokeWidth="2" />
-        {pts
-          .filter((p) => p.nudges > 0)
-          .map((p) => (
-            <circle
-              key={p.t}
-              cx={x(p.t)}
-              cy={y(p.C)}
-              r="4"
-              fill={tokens.danger}
-            />
-          ))}
-        <text x="0" y={y(1) + 4} fontSize="10" fill={tokens.muted}>
-          100%
-        </text>
-        <text x="0" y={y(0) + 4} fontSize="10" fill={tokens.muted}>
-          0%
-        </text>
-      </svg>
+      {pts.length === 0 ? (
+        <p className="text-muted">
+          No confidence measurements for this session.
+        </p>
+      ) : (
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full"
+          role="img"
+          aria-label={`Confidence across ${pts.length} answers; dots mark answers that needed nudges`}
+        >
+          <line x1="30" x2={W - 10} y1={y(0)} y2={y(0)} stroke={tokens.line} />
+          <line
+            x1="30"
+            x2={W - 10}
+            y1={y(1)}
+            y2={y(1)}
+            stroke={tokens.line}
+            strokeDasharray="4 4"
+          />
+          <path d={path} fill="none" stroke={tokens.primary} strokeWidth="2" />
+          {pts
+            .filter((p) => p.nudges > 0)
+            .map((p) => (
+              <circle
+                key={p.t}
+                cx={x(p.t)}
+                cy={y(p.C)}
+                r="4"
+                fill={tokens.danger}
+              />
+            ))}
+          <text x="0" y={y(1) + 4} fontSize="10" fill={tokens.muted}>
+            100%
+          </text>
+          <text x="0" y={y(0) + 4} fontSize="10" fill={tokens.muted}>
+            0%
+          </text>
+        </svg>
+      )}
     </Card>
   );
 }
@@ -235,7 +246,8 @@ export function BodyLanguageCard({ r }: { r: Report }) {
     <Card title="Body language">
       {b === null ? (
         <p className="text-sm text-muted">
-          Left out: {r.body_language_omitted_reason}.
+          {r.body_language_omitted_reason ||
+            "No body-language measurements were supplied."}
         </p>
       ) : (
         <>

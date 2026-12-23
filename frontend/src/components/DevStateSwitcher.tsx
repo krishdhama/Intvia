@@ -10,7 +10,7 @@ export function useDevState<S extends string>(
 ): S {
   const { search } = useLocation();
   const s = search.get("state");
-  return states.includes(s as S) ? (s as S) : fallback;
+  return import.meta.env.DEV && states.includes(s as S) ? (s as S) : fallback;
 }
 
 export function DevStateSwitcher({ states }: { states: readonly string[] }) {
