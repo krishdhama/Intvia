@@ -105,6 +105,7 @@ async def create_session(
     resume: UploadFile = File(...),
     job_description: str = Form(...),
     level: str = Form(...),
+    recovery_id: uuid.UUID | None = Form(None),
 ) -> dict[str, str]:
     svc = svc_of(request)
     errors = check_setup(job_description, level, svc.cfg)
@@ -119,16 +120,21 @@ async def create_session(
     now = svc.clock()
     day = quota_day(now, svc.cfg.quota.reset_utc_hour)
     hashed = ip_hash(client_ip(request), svc.salt, day)
+    if recovery_id is not None and recovery_id.version != 4:
+        raise ApiError("invalid_event")
+    sid = str(recovery_id or uuid.uuid4())
+    if recovery_id is not None:
+        existing = svc.store.get(sid)
+        if existing is not None:
+            return {"session_id": existing.id, "status": existing.status}
     check_ip(svc.store, hashed, day, svc.cfg.quota)
     try:
         guard(svc.quota_left(), svc.cfg.quota)
     except QuotaError:
         raise ApiError("quota_exhausted") from None
-    sid = str(uuid.uuid4())
-    svc.store.create(
-        SessionRow(id=sid, ip_hash=hashed, level=level, status="preparing", created_at=now)
-    )
-    svc.store.count_start(hashed, day)
+    row = SessionRow(id=sid, ip_hash=hashed, level=level, status="preparing", created_at=now)
+    if not svc.store.reserve_start(row, day):
+        return {"session_id": sid, "status": session(svc, sid).status}
     background.add_task(_setup, svc, sid, data, job_description, level)
     return {"session_id": sid, "status": "preparing"}
 
@@ -141,6 +147,9 @@ def get_session(request: Request, session_id: str) -> dict[str, Any]:
     if row.status == "in_progress":
         left = svc.engine.status(session_id).remaining_s
     return {
+        "opening_question": svc.cfg.lines.greeting
+        if row.status in ("preparing", "ready")
+        else None,
         "status": row.status,
         "remaining_s": left,
         "error_code": row.error_code,

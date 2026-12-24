@@ -28,6 +28,7 @@ def test_create_runs_setup_in_background_then_ready(api: Api) -> None:
     assert r.status_code == 201 and r.json()["status"] == "preparing"
     sid = r.json()["session_id"]
     status = api.client.get(f"/api/sessions/{sid}").json()
+    assert status.pop("opening_question") == api.svc.cfg.lines.greeting
     assert status == {"status": "ready", "remaining_s": 1800, "error_code": None, "warning": None}
     assert api.svc.quota.session_used(sid) > 0  # setup LLM calls are metered to the session
 
@@ -204,3 +205,13 @@ def test_report_202_then_200_then_delete(api: Api) -> None:
     assert api.client.get(f"/api/sessions/{sid}").json()["status"] == "done"
     assert api.client.delete(f"/api/sessions/{sid}").status_code == 204
     assert api.client.get(f"/api/sessions/{sid}/report").status_code == 404
+
+
+def test_recovery_after_lost_response(api: Api) -> None:
+    key = "9f25e44a-b2ff-48e8-b051-a42ec7d00045"
+    assert api.create(recovery_id=key).json()["session_id"] == key
+    assert api.client.get(f"/api/sessions/{key}").json()["opening_question"]
+    assert api.create(recovery_id=key).json() == {"session_id": key, "status": "ready"}
+    row = api.svc.store.get(key)
+    assert row and api.svc.store.started_today(row.ip_hash, row.created_at.date()) == 1
+    assert len(api.svc.store.all_sessions()) == 1

@@ -1,5 +1,6 @@
 /** `/setup` (PNG page 02; FR-02, FR-03, FR-04, FR-08, FR-53). */
-import { useState } from "react";
+import { Client } from "../api/client";
+import { useEffect, useState } from "react";
 import type { Level } from "../api/types";
 import { DevStateSwitcher, useDevState } from "../components/DevStateSwitcher";
 import { Heading, Page, Stepper } from "../components/layout";
@@ -28,6 +29,9 @@ const RETURN_REASONS: Record<string, string> = {
 
 export default function Setup() {
   const state = useDevState(STATES, "empty");
+  useEffect(() => {
+    void new Client().health().catch(() => undefined);
+  }, []);
   const saved = loadSetup();
   const [file, setFile] = useState<File | null>(setupResume());
   const [jd, setJd] = useState(saved.jd);

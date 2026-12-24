@@ -224,3 +224,56 @@ test("unavailable report, missing setup and denied microphone", async ({
   await expect(page.getByText(/Microphone unavailable/)).toBeVisible();
   await expect(page.getByLabel("Type your answer")).toBeEnabled();
 });
+
+test("refresh during upload recovers the accepted session and opening answer", async ({
+  page,
+}) => {
+  let creates = 0,
+    reads = 0;
+  let cancelUpload = () => {};
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url()).pathname;
+    if (url.endsWith("/health"))
+      return route.fulfill({ json: { status: "ok", quota_remaining: 9000 } });
+    if (url === "/api/sessions") {
+      creates++;
+      const key = await page.evaluate(() =>
+        localStorage.getItem("intvia.pendingSession"),
+      );
+      if (!key) throw new Error("Missing private recovery ID");
+      expect(route.request().postDataBuffer()?.includes(Buffer.from(key))).toBe(
+        true,
+      );
+      await new Promise<void>((resolve) => {
+        cancelUpload = resolve;
+      });
+      return route.abort().catch(() => undefined);
+    }
+    if (url.endsWith("/turn") || url.endsWith("/start"))
+      return route.fulfill({ json: mockTurn });
+    reads++;
+    return route.fulfill({
+      json: {
+        status: reads > 1 ? "ready" : "preparing",
+        opening_question: mockTurn.text,
+        remaining_s: 1800,
+      },
+    });
+  });
+  await fillSetup(page);
+  await page
+    .getByRole("button", { name: "Submit and prepare interview" })
+    .click();
+  await expect.poll(() => creates).toBe(1);
+  await page.reload();
+  cancelUpload();
+  await expect(page).toHaveURL(/preparing\//);
+  await page
+    .getByLabel("Draft your answer while we prepare")
+    .fill("I build reliable services.");
+  await page.getByRole("button", { name: "Start timed interview" }).click();
+  await expect(page.getByLabel("Type your answer")).toHaveValue(
+    "I build reliable services.",
+  );
+  expect(creates).toBe(1);
+});

@@ -315,6 +315,18 @@
           "level": {
             "type": "string",
             "title": "Level"
+          },
+          "recovery_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Id"
           }
         },
         "type": "object",

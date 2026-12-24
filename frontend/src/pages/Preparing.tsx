@@ -1,10 +1,16 @@
 /** `/preparing/:id` (FR-07, FR-11, FR-53, NFR-04). Polls status, then starts the interview. */
 import { useEffect, useState } from "react";
-import { ApiError, Client } from "../api/client";
+import {
+  ApiError,
+  Client,
+  pendingSession,
+  rememberSession,
+} from "../api/client";
 import type { SessionInfo } from "../api/types";
 import { DevStateSwitcher, useDevState } from "../components/DevStateSwitcher";
 import { Heading, Page } from "../components/layout";
 import { Button, Card, Notice, Spinner } from "../components/ui";
+import { openingDraft } from "../setup/store";
 import { navigate } from "../lib/router";
 
 const STATES = [
@@ -38,10 +44,12 @@ function LivePreparing({ id }: { id: string }) {
     const slowTimer = setTimeout(() => {
       if (active) setSlow(true);
     }, 20000);
+    let missingReads = 0;
     async function poll() {
       try {
         const next = await client.status(id);
         if (!active) return;
+        if (pendingSession() === id) rememberSession(id);
         if (next.status === "reporting" || next.status === "done") {
           navigate(`/report/${id}`, true);
           return;
@@ -50,6 +58,21 @@ function LivePreparing({ id }: { id: string }) {
         if (next.status === "preparing") timer = setTimeout(poll, 1500);
         else clearTimeout(slowTimer);
       } catch (err) {
+        if (!active) return;
+        if (
+          err instanceof ApiError &&
+          err.status === 404 &&
+          pendingSession() === id
+        ) {
+          if (++missingReads < 8) {
+            timer = setTimeout(poll, 1500);
+            return;
+          }
+          setError(
+            "Your upload has not been confirmed. Check again, or select the file again in setup. Retrying uses the same recovery ID.",
+          );
+          return;
+        }
         if (active)
           setError(
             err instanceof ApiError
@@ -65,6 +88,7 @@ function LivePreparing({ id }: { id: string }) {
       clearTimeout(slowTimer);
     };
   }, [id, attempt]);
+  const [draft, setDraft] = useState(() => openingDraft.get(id) || "");
   const [starting, setStarting] = useState(false);
   async function enterRoom() {
     if (starting) return;
@@ -92,6 +116,24 @@ function LivePreparing({ id }: { id: string }) {
               : "Interview preparation"
           }
         />
+        {info?.opening_question && (
+          <div className="brief-details space-y-2">
+            <p className="eyebrow">Opening question</p>
+            <p>{info.opening_question}</p>
+            <label htmlFor="opening-draft">
+              Draft your answer while we prepare
+            </label>
+            <textarea
+              id="opening-draft"
+              className="w-full border border-line rounded p-3"
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                openingDraft.set(id, e.target.value);
+              }}
+            />
+          </div>
+        )}
         {error ? (
           <>
             <Notice tone="danger">{error}</Notice>
@@ -109,7 +151,9 @@ function LivePreparing({ id }: { id: string }) {
             label={
               slow
                 ? "Still preparing your interview..."
-                : "Reading your resume and planning topics..."
+                : info
+                  ? "Upload received. Preparing your interview. You can refresh this page."
+                  : "Checking your submission?"
             }
           />
         ) : info.status === "failed" ? (

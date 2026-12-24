@@ -31,6 +31,8 @@ class Api:
         sample = level if level in ("intern", "sde1", "sde2") else "sde1"
         files = {"resume": ("cv.pdf", kw.pop("data", resume(sample)), "application/pdf")}
         form = {"job_description": kw.pop("jd_text", jd(jd_name or level)), "level": level}
+        if "recovery_id" in kw:
+            form["recovery_id"] = kw["recovery_id"]
         headers = {"x-forwarded-for": f"{ip}, 10.0.0.1"}
         return self.client.post("/api/sessions", files=files, data=form, headers=headers)
 

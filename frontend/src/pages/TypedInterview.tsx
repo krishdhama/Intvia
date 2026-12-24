@@ -1,3 +1,4 @@
+import { openingDraft } from "../setup/store";
 import { useEffect, useState } from "react";
 import { ApiError, Client } from "../api/client";
 import type { Turn } from "../api/types";
@@ -24,7 +25,7 @@ export default function TypedInterview({ id }: { id: string }) {
   const [clip, setClip] = useState<Blob | null>(null);
   const [turnNumber, setTurnNumber] = useState(0);
   const [previousAnswer, setPreviousAnswer] = useState("");
-  const [answer, setAnswer] = useState("");
+  const [answer, setAnswer] = useState(() => openingDraft.get(id) || "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -91,6 +92,7 @@ export default function TypedInterview({ id }: { id: string }) {
               },
         0,
       );
+      openingDraft.delete(id);
       if (result.done) {
         navigate(`/report/${id}`, true);
         return;

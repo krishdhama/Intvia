@@ -9,7 +9,7 @@ import {
   BarsIcon,
 } from "../components/icons";
 import { Link } from "../lib/router";
-import { savedSession } from "../api/client";
+import { pendingSession, savedSession } from "../api/client";
 
 const features = [
   [
@@ -115,7 +115,7 @@ const audiences = [
 ];
 export default function Landing() {
   const [turn, setTurn] = useState(0);
-  const previous = savedSession();
+  const previous = pendingSession() || savedSession();
   const line = exchange[turn] ?? exchange[0];
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;

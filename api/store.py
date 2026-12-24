@@ -38,6 +38,7 @@ class ReportRow:
 
 
 class SessionStore(Protocol):
+    def reserve_start(self, row: SessionRow, day: date) -> bool: ...
     def create(self, row: SessionRow) -> None: ...
     def get(self, session_id: str) -> SessionRow | None: ...
     def update(self, session_id: str, **fields: Any) -> None: ...
@@ -57,6 +58,13 @@ class InMemorySessionStore:
         self.sessions: dict[str, SessionRow] = {}
         self.reports: dict[str, ReportRow] = {}
         self.ip_days: dict[tuple[str, date], int] = {}
+
+    def reserve_start(self, row: SessionRow, day: date) -> bool:
+        if row.id in self.sessions:
+            return False
+        self.create(row)
+        self.count_start(row.ip_hash, day)
+        return True
 
     def create(self, row: SessionRow) -> None:
         self.sessions[row.id] = row
@@ -105,6 +113,18 @@ class PostgresSessionStore:
 
     def __init__(self, conn: psycopg.Connection[tuple[object, ...]]) -> None:
         self.conn = conn
+
+    def reserve_start(self, row: SessionRow, day: date) -> bool:
+        with self.conn.transaction():
+            inserted = self.conn.execute(
+                "INSERT INTO sessions (id, ip_hash, level, status, created_at) "
+                "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (id) DO NOTHING RETURNING id",
+                (row.id, row.ip_hash, row.level, row.status, row.created_at),
+            ).fetchone()
+            if inserted is None:
+                return False
+            self.count_start(row.ip_hash, day)
+            return True
 
     def _rows(self, sql: str, args: tuple[Any, ...]) -> list[SessionRow]:
         with self.conn.cursor(row_factory=dict_row) as cur:

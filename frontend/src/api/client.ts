@@ -22,6 +22,15 @@ export class ApiError extends Error {
 }
 
 type Fetch = typeof fetch;
+const PENDING_KEY = "intvia.pendingSession";
+export const pendingSession = () => localStorage.getItem(PENDING_KEY);
+export function clearPending(id: string) {
+  if (pendingSession() === id) localStorage.removeItem(PENDING_KEY);
+}
+export function rememberSession(id: string) {
+  localStorage.setItem(SESSION_KEY, id);
+  clearPending(id);
+}
 const SESSION_KEY = "intvia.session";
 
 export class Client {
@@ -85,7 +94,10 @@ export class Client {
     jd: string,
     level: string,
   ): Promise<string> {
+    const recovery = pendingSession() || crypto.randomUUID();
+    localStorage.setItem(PENDING_KEY, recovery);
     const form = new FormData();
+    form.append("recovery_id", recovery);
     form.append("resume", resume);
     form.append("job_description", jd);
     form.append("level", level);
@@ -93,7 +105,8 @@ export class Client {
       method: "POST",
       body: form,
     });
-    localStorage.setItem(SESSION_KEY, body.session_id);
+    rememberSession(body.session_id);
+    clearPending(recovery);
     return body.session_id;
   }
 

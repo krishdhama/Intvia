@@ -1,8 +1,14 @@
 /** `/check` Device check (FR-02, FR-06, FR-35, FR-46-FR-48; C4). Mock devices only today:
  * real getUserMedia, MediaPipe and on-device speech are live checks (LIVE-CHECKS L-14). */
 import { DevStateSwitcher, useDevState } from "../components/DevStateSwitcher";
-import { useState } from "react";
-import { ApiError, Client } from "../api/client";
+import { useEffect, useState } from "react";
+import {
+  ApiError,
+  Client,
+  clearPending,
+  pendingSession,
+  savedSession,
+} from "../api/client";
 import { loadSetup, setupAccepted, setupResume } from "../setup/store";
 import { CameraIcon, CheckIcon, MicIcon } from "../components/icons";
 import { Heading, Page, Stepper } from "../components/layout";
@@ -41,6 +47,10 @@ function SubmitSetup() {
   const [error, setError] = useState("");
   const file = setupResume();
   const { jd, level } = loadSetup();
+  useEffect(() => {
+    const id = pendingSession();
+    if (!file && id) navigate("/preparing/" + encodeURIComponent(id), true);
+  }, [file]);
   const submit = async () => {
     if (!file || !level || !setupAccepted() || busy) return;
     setBusy(true);
@@ -49,6 +59,15 @@ function SubmitSetup() {
       const id = await new Client().createSession(file, jd, level);
       navigate(`/preparing/${id}`, true);
     } catch (err) {
+      const id = pendingSession();
+      if (
+        id &&
+        (!(err instanceof ApiError) || err.status === 0 || err.status >= 500)
+      ) {
+        navigate("/preparing/" + encodeURIComponent(id), true);
+        return;
+      }
+      if (id) clearPending(id);
       setError(
         err instanceof ApiError && err.code === "ip_daily_limit"
           ? "This network has used its daily interview. Its next slot opens at 00:00 UTC (05:30 India time)."
@@ -88,7 +107,27 @@ function SubmitSetup() {
               Submitting uses this network’s daily session. The 30-minute timer
               begins when you start the prepared interview.
             </Notice>
-            {error && <Notice tone="danger">{error}</Notice>}
+            {busy && (
+              <Notice>
+                Sending your upload and connecting to the interview service.
+                Your timer has not started.
+              </Notice>
+            )}
+            {error && (
+              <Notice tone="danger">
+                {error}{" "}
+                {savedSession() && (
+                  <a
+                    className="underline"
+                    href={
+                      "/preparing/" + encodeURIComponent(savedSession() || "")
+                    }
+                  >
+                    Open your last session
+                  </a>
+                )}
+              </Notice>
+            )}
             <Button disabled={busy} onClick={submit}>
               {busy ? "Submitting..." : "Submit and prepare interview"}
             </Button>

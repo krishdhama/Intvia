@@ -40,6 +40,7 @@ def build_agenda(state: InterviewState, deps: Deps) -> dict[str, Any]:
             temperature=0,
             node="build_agenda",
             default=fallback,
+            reasks=0,  # On an invalid plan use the existing fit-based agenda immediately.
             check=lambda d: agenda_errors(d.topics, keys, level),
         )
         draft = out.value

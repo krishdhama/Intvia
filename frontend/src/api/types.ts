@@ -61,6 +61,7 @@ export interface Health {
 }
 
 export interface SessionInfo {
+  opening_question?: string | null;
   status: SessionStatus;
   remaining_s: number;
   error_code: FailureCode | null;

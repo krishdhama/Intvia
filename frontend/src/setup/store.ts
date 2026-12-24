@@ -4,6 +4,7 @@
  */
 import type { Level } from "../api/types";
 
+export const openingDraft = new Map<string, string>();
 const KEY = "intvia.setup";
 let consent = false;
 export const acceptSetup = () => {
